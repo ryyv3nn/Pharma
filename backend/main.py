@@ -534,9 +534,15 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
                 or status_pintu != last["pintu"]
                 or status_uv != last["uv"]
                 or abs(suhu - last["suhu"]) >= 0.5
+                or abs(kelembapan - last.get("hum", kelembapan)) >= 2.0
+                or abs(kadar_gas - last.get("gas", kadar_gas)) >= 5.0
+                or abs(cahaya - last.get("lux", cahaya)) >= 40.0
             )
-            # Cegah spam DB saat PIR/UV kedip-kedip tiap 1-2 detik (cooldown min 15 detik)
-            if elapsed < 15:
+            # Cegah spam DB saat PIR/UV kedip-kedip tiap 1-2 detik:
+            # Untuk device_1 simpan instan bila ada lonjakan sensor (cooldown 3 detik),
+            # sedangkan device_2 tetap cooldown 15 detik.
+            min_cooldown = 3 if device_id == "device_1" and changed else 15
+            if elapsed < min_cooldown:
                 return
             if elapsed < DB_SAVE_INTERVAL_SEC and not changed:
                 return
@@ -558,6 +564,9 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
             "pintu": status_pintu,
             "uv": status_uv,
             "suhu": suhu,
+            "hum": kelembapan,
+            "gas": kadar_gas,
+            "lux": cahaya,
         }
         print(f"[DATA SAVED] {device_id} | Suhu: {suhu}°C | Cahaya: {cahaya} Lux | Status: {status}")
     except Exception as e:
