@@ -235,49 +235,47 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
       if (rawVals[i] > maxVal) maxVal = rawVals[i];
     }
 
-    // Mode gabungan hanya menggambar garis batas pada Gas & Cahaya karena batas
-    // suhu/kelembapan Rak Vaksin (2-8 C) berbeda dengan Ruang Steril (15-25 C).
-    final bool showRangeThresholds = !widget.isMultiZone ||
-        _selectedMetric == ChartMetric.gas ||
-        _selectedMetric == ChartMetric.cahaya;
+    // Selalu tampilkan garis batas acuan di keempat tab (saat filter Semua tetap
+    // pakai batas utama cold storage agar grafik Suhu & Lembap tidak polos).
 
-    double effectiveMin = showRangeThresholds && _lowerReferenceLine < minVal
+    double effectiveMin = _lowerReferenceLine < minVal
         ? _lowerReferenceLine
         : minVal;
-    double effectiveMax = showRangeThresholds &&
-            _upperThreshold != null &&
-            _upperThreshold! > maxVal
+    double effectiveMax = _upperThreshold != null && _upperThreshold! > maxVal
         ? _upperThreshold!
         : maxVal;
 
-    // Tentukan interval sumbu Y yang rapi (termasuk rentang Lux 0-500)
+    // Interval sumbu Y adaptif agar selalu muncul ~4-6 angka sumbu Y yang jelas
     final double span = (effectiveMax - effectiveMin).abs();
     double yInterval = 5.0;
-    if (span <= 8) {
+    if (span <= 3) {
+      yInterval = 0.5;
+    } else if (span <= 8) {
       yInterval = 1.0;
     } else if (span <= 18) {
       yInterval = 2.0;
     } else if (span <= 40) {
       yInterval = 5.0;
-    } else if (span <= 100) {
-      yInterval = 20.0;
-    } else if (span <= 250) {
+    } else if (span <= 85) {
+      yInterval = 10.0;
+    } else if (span <= 180) {
+      yInterval = 25.0;
+    } else if (span <= 350) {
       yInterval = 50.0;
     } else {
       yInterval = 100.0;
     }
 
     // Bulatkan chartMinY ke bawah dan chartMaxY ke atas mengikuti interval
-    // agar tick tidak menumpuk di tepi atas/bawah.
     double chartMinY = (effectiveMin / yInterval).floor() * yInterval;
     double chartMaxY = (effectiveMax / yInterval).ceil() * yInterval;
 
-    // Tambah satu step margin jika terlalu mepet dengan batas
-    if ((chartMaxY - effectiveMax).abs() < 0.001) {
-      chartMaxY += yInterval;
+    // Beri sedikit ruang napas atas-bawah (0.4x interval) tanpa membuat ruang kosong besar
+    if ((chartMaxY - effectiveMax).abs() < yInterval * 0.25) {
+      chartMaxY += yInterval * 0.5;
     }
-    if ((effectiveMin - chartMinY).abs() < 0.001 && chartMinY > 0) {
-      chartMinY = (chartMinY - yInterval).clamp(0.0, double.infinity);
+    if ((effectiveMin - chartMinY).abs() < yInterval * 0.25 && chartMinY > 0) {
+      chartMinY = (chartMinY - yInterval * 0.5).clamp(0.0, double.infinity);
     }
     if (minVal >= 0 && chartMinY < 0) {
       chartMinY = 0;
@@ -365,14 +363,14 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
             builder: (context) {
               final anomalousCount = items.where(_isModelAnomalous).length;
               final String bannerText;
-              if (!showRangeThresholds) {
+              if (_lowerThreshold != null && _upperThreshold != null) {
+                final String rangeText =
+                    '${_lowerThreshold!.toStringAsFixed(0)}–${_upperThreshold!.toStringAsFixed(0)} $_metricUnit';
                 bannerText = anomalousCount > 0
-                    ? '$anomalousCount Anomali • Gabungan 2 Zona'
-                    : 'Normal • Gabungan Rak Vaksin & Ruang Steril';
+                    ? '$anomalousCount Anomali • Batas Standar $rangeText'
+                    : 'Normal • Seluruh Titik Dalam Batas $rangeText';
               } else {
-                final String rangeText = _lowerThreshold != null
-                    ? '${_lowerThreshold!.toStringAsFixed(0)}–${_upperThreshold!.toStringAsFixed(0)} $_metricUnit'
-                    : '< ${_upperThreshold!.toStringAsFixed(0)} $_metricUnit';
+                final String rangeText = '< ${_upperThreshold!.toStringAsFixed(0)} $_metricUnit';
                 bannerText = anomalousCount > 0
                     ? '$anomalousCount Anomali • Batas Standar $rangeText'
                     : 'Normal • Seluruh Titik Dalam Batas $rangeText';
@@ -424,7 +422,7 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                   clipData: const FlClipData.all(),
                   extraLinesData: ExtraLinesData(
                     horizontalLines: [
-                      if (showRangeThresholds && _upperThreshold != null)
+                      if (_upperThreshold != null)
                         HorizontalLine(
                           y: _upperThreshold!,
                           color: AppColors.alertRed.withAlpha(220),
@@ -443,7 +441,7 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                                 'Maks (${line.y.toStringAsFixed(0)} $_metricUnit)',
                           ),
                         ),
-                      if (showRangeThresholds && _lowerReferenceLine > 0)
+                      if (_lowerReferenceLine > 0)
                         HorizontalLine(
                           y: _lowerReferenceLine,
                           color: const Color(0xFF0284C7),
@@ -477,20 +475,20 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 34,
+                        reservedSize: 36,
                         interval: yInterval,
                         getTitlesWidget: (value, meta) {
-                          if (value <= meta.min + 0.01 || value >= meta.max - 0.01) {
-                            return const SizedBox.shrink();
-                          }
                           final remainder = (value / yInterval).round() * yInterval;
                           if ((value - remainder).abs() > 0.05) {
                             return const SizedBox.shrink();
                           }
+                          final label = yInterval < 1.0
+                              ? value.toStringAsFixed(1)
+                              : value.toStringAsFixed(0);
                           return Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: Text(
-                              value.toStringAsFixed(0),
+                              label,
                               style: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 10,
@@ -594,7 +592,16 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                     color: _metricColor,
                     barWidth: 2.6,
                     isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
+                    dotData: FlDotData(
+                      show: items.length <= 28,
+                      getDotPainter: (spot, percent, bar, idx) =>
+                          FlDotCirclePainter(
+                        radius: 2.6,
+                        color: _metricColor,
+                        strokeWidth: 1.2,
+                        strokeColor: Colors.white,
+                      ),
+                    ),
                     belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
