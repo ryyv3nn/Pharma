@@ -395,8 +395,13 @@ DB_SAVE_INTERVAL_SEC = 60  # Simpan log periodik ke DB maksimal 1x per menit (ke
 # Baris disimpan ke sensor_data dengan smart throttle agar DB tidak cepat penuh.
 def process_and_save_sensor_data(data: dict, force_save: bool = False):
     """Pengolahan Data Cloud: Analisis batas aman cold-chain vaksin & gas berbahaya"""
-    device_raw = str(data.get("device_id", data.get("deviceId", data.get("device", "device_1")))).strip().lower()
+    raw_dev_val = data.get("device_id", data.get("deviceId", data.get("device")))
+    device_raw = str(raw_dev_val).strip().lower() if raw_dev_val is not None else ""
+    has_climate_keys = any(k in data for k in ("suhu", "temperature", "temperature_ds18b20", "temperature_dht", "kelembapan", "kadar_gas"))
+    has_d2_keys = any(k in data for k in ("deteksi_gerak", "gerakan", "pir", "jarak_stok", "warna_led", "status_sterilisasi", "status_led"))
     if any(k in device_raw for k in ("dev2", "device_2", "device2")) or device_raw == "2":
+        device_id = "device_2"
+    elif not device_raw and has_d2_keys and not has_climate_keys:
         device_id = "device_2"
     else:
         device_id = "device_1"
@@ -483,6 +488,20 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
     else:
         status = "Aman"
 
+    # Device 2 tidak punya sensor iklim/gas/cahaya sendiri: wariskan per-field yang kosong
+    # dari pembacaan terbaru Device 1 agar riwayat log tidak pernah menyimpan 0 untuk gas/cahaya.
+    if device_id == "device_2":
+        d1_live = _LATEST_LIVE_DATA.get("device_1")
+        if d1_live:
+            if data.get("suhu") is None and data.get("temperature_ds18b20") is None and data.get("temperature_dht") is None:
+                suhu = float(d1_live.get("suhu") or 0.0)
+            if data.get("kelembapan") is None and data.get("humidity_dht") is None and data.get("humidity") is None:
+                kelembapan = float(d1_live.get("kelembapan") or 0.0)
+            if data.get("kadar_gas") is None and data.get("gas") is None:
+                kadar_gas = float(d1_live.get("kadar_gas") or 0.0)
+            if data.get("cahaya") is None and data.get("lux") is None and data.get("light") is None:
+                cahaya = float(d1_live.get("cahaya") or 0.0)
+
     now_ts = time.time()
     wib_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))
     # ponytail: simpan data realtime live di memory RAM agar dashboard web bisa responsif instan tanpa spam database
@@ -516,6 +535,9 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
                 or status_uv != last["uv"]
                 or abs(suhu - last["suhu"]) >= 0.5
             )
+            # Cegah spam DB saat PIR/UV kedip-kedip tiap 1-2 detik (cooldown min 15 detik)
+            if elapsed < 15:
+                return
             if elapsed < DB_SAVE_INTERVAL_SEC and not changed:
                 return
 
@@ -581,18 +603,19 @@ def publish_mqtt(topic: str, message: str) -> bool:
 # Berjalan di thread daemon agar tidak menahan proses FastAPI.
 def start_mqtt_listener():
     candidates = ["172.17.0.1", MQTT_HOST, "172.17.0.2", "192.168.33.10", "127.0.0.1"]
-    for host in candidates:
-        try:
-            client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-            client.on_connect = on_mqtt_connect
-            client.on_message = on_mqtt_message
-            client.connect(host, 1883, 60)
-            print(f"[MQTT] Connected to broker at {host}:1883")
-            client.loop_forever()
-            return
-        except Exception:
-            pass
-    print("[MQTT THREAD ERROR] Could not connect to any broker candidates")
+    while True:
+        for host in candidates:
+            try:
+                client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+                client.on_connect = on_mqtt_connect
+                client.on_message = on_mqtt_message
+                client.connect(host, 1883, 60)
+                print(f"[MQTT] Connected to broker at {host}:1883")
+                client.loop_forever()
+            except Exception:
+                pass
+        print("[MQTT THREAD WARNING] Broker not ready, retrying in 5s...")
+        time.sleep(5)
 
 mqtt_thread = threading.Thread(target=start_mqtt_listener, daemon=True)
 mqtt_thread.start()

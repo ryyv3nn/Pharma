@@ -324,8 +324,8 @@ class _Model3dPageState extends State<Model3dPage> {
                   children: [
                     if (_is3dModel)
                       ModelViewer(
-                        key: ValueKey('3d-model-$_selectedZone-$_autoRotate-v6'),
-                        src: 'assets/models/model_3d_v2.glb',
+                        key: ValueKey('3d-model-$_selectedZone-$_autoRotate-v7'),
+                        src: 'assets/models/model_3d_v3.glb',
                         alt: 'Digital Twin Miniatur Gudang Farmasi 3D',
                         autoRotate: _autoRotate,
                         autoRotateDelay: 2000,
@@ -500,7 +500,7 @@ class _Model3dPageState extends State<Model3dPage> {
                                     child: Text(
                                       _is3dModel
                                           ? 'Fokus: ${_zones[_selectedZone]}'
-                                          : 'Denah: Ruang Vaksin & Kontrol (12x8m)',
+                                          : 'Denah: Ruang Vaksin (12x8m)',
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Colors.white,
@@ -619,18 +619,18 @@ class _Model3dPageState extends State<Model3dPage> {
                 Expanded(
                   child: _buildBentoSpecCard(
                     icon: Icons.warehouse_rounded,
-                    title: 'Luas Storage',
-                    value: '120 m²',
-                    detail: 'Cold Storage A',
+                    title: 'Luas Ruang',
+                    value: '96 m²',
+                    detail: 'Dimensi 12 × 8 m',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: _buildBentoSpecCard(
                     icon: Icons.thermostat_rounded,
-                    title: 'Sensor Suhu',
-                    value: 'SHT31',
-                    detail: 'Akurasi ±0.2°C',
+                    title: 'Suhu & Lembap',
+                    value: 'DHT22',
+                    detail: 'Standar 2–8°C • 35–60%',
                   ),
                 ),
               ],
@@ -641,9 +641,9 @@ class _Model3dPageState extends State<Model3dPage> {
                 Expanded(
                   child: _buildBentoSpecCard(
                     icon: Icons.co2_rounded,
-                    title: 'Sensor Gas',
-                    value: 'MQ-2 / 135',
-                    detail: 'Deteksi Asap & Gas',
+                    title: 'Gas & Cahaya',
+                    value: 'MQ-2 & LDR',
+                    detail: '< 50 PPM • < 300 Lux',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -651,8 +651,8 @@ class _Model3dPageState extends State<Model3dPage> {
                   child: _buildBentoSpecCard(
                     icon: Icons.wb_iridescent_rounded,
                     title: 'Sterilisasi Ruang',
-                    value: 'UV-C 254nm',
-                    detail: 'Germicidal Disinfektan',
+                    value: 'UV-C + PIR',
+                    detail: 'Interlock Otomatis',
                   ),
                 ),
               ],
@@ -660,9 +660,9 @@ class _Model3dPageState extends State<Model3dPage> {
             const SizedBox(height: AppSpacing.sm),
             _buildBentoSpecCard(
               icon: Icons.lock_outline_rounded,
-              title: 'Keamanan Pintu',
-              value: 'Magnetic Switch',
-              detail: 'Deteksi buka-tutup otomatis',
+              title: 'Pintu & Stok Obat',
+              value: 'Reed Switch & HC-SR04',
+              detail: 'Deteksi pintu, jarak stok & indikator LED RGB',
               isFullWidth: true,
             ),
           ],

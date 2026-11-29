@@ -291,9 +291,21 @@ class SensorProvider extends ChangeNotifier {
     
     _mqttService.onDataReceived = (data) {
       if (data.deviceId == 'device_2') {
-        _device2Data = data;
+        final hasClimate = data.suhu > 0 || data.kelembapan > 0;
+        _device2Data = hasClimate
+            ? data
+            : data.copyWith(
+                suhu: _device1Data.suhu > 0 ? _device1Data.suhu : _device2Data.suhu,
+                kelembapan: _device1Data.kelembapan > 0 ? _device1Data.kelembapan : _device2Data.kelembapan,
+              );
       } else {
         _device1Data = data;
+        if (_device2Data.suhu == 0 && data.suhu > 0) {
+          _device2Data = _device2Data.copyWith(
+            suhu: data.suhu,
+            kelembapan: data.kelembapan,
+          );
+        }
         _buzzerActive = data.isBuzzerAktif;
         // Getaran singkat saat sirine berbunyi: pengguna sering tidak melihat layar
         // ketika alarm terjadi.

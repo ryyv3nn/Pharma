@@ -241,7 +241,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     Icon(Icons.inbox_outlined, size: 42, color: AppColors.textMuted),
                     SizedBox(height: AppSpacing.sm),
                     Text(
-                      'Belum ada log untuk zona ini pada 200 riwayat terakhir.',
+                      'Belum ada log untuk zona ini pada 100 riwayat terakhir.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                     ),

@@ -20,13 +20,13 @@ class HistoryProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  // Mengembalikan maks 50 log terbaru sesuai filter zona (null = semua zona).
+  // Mengembalikan maks 25 log terbaru sesuai filter zona (null = semua zona).
   List<SensorModel> historyForDevice(String? deviceId) {
     if (deviceId == null) return _historyList;
     final filtered = deviceId == 'device_2'
         ? _allHistory.where((e) => e.deviceId == 'device_2')
         : _allHistory.where((e) => e.deviceId != 'device_2');
-    return filtered.take(50).toList();
+    return filtered.take(25).toList();
   }
 
   // Memuat log pertama kali provider dibuat (saat aplikasi start).
@@ -43,10 +43,10 @@ Future<void> fetchHistory() async {
 
     final stopwatch = Stopwatch()..start();
     try {
-      final result = await _apiService.fetchSensorHistory(limit: 200);
+      final result = await _apiService.fetchSensorHistory(limit: 100);
       _allHistory = result;
-      // Batasi maksimal 50 log terbaru agar tampilan mobile tetap ringan
-      _historyList = result.length > 50 ? result.take(50).toList() : result;
+      // Batasi maksimal 25 log terbaru agar tampilan mobile tetap ringkas & cepat
+      _historyList = result.length > 25 ? result.take(25).toList() : result;
       _errorMessage = null;
     } catch (e) {
       // Pesan error diterjemahkan ke bahasa manusia; pengguna tidak perlu melihat

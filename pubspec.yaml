@@ -1,7 +1,7 @@
 name: smart_greenhouse_pbl
 description: "A Smart Greenhouse IoT monitoring application."
 publish_to: 'none'
-version: 1.0.13+14
+version: 1.0.14+15
 
 environment:
   sdk: ^3.13.1
@@ -39,5 +39,6 @@ flutter:
     - assets/models/gudang_3d.glb
     - assets/models/coba_refined_v4_1.glb
     - assets/models/model_3d_v2.glb
+    - assets/models/model_3d_v3.glb
     - assets/images/
     - assets/images/denah_ruang_vaksin.png

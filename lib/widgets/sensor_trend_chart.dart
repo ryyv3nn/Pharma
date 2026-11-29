@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/sensor_model.dart';
 import '../theme/app_theme.dart';
 
-enum ChartMetric { suhu, kelembapan, gas }
+enum ChartMetric { suhu, kelembapan, gas, cahaya }
 
 // Grafik tren suhu, kelembapan, atau gas dari log riwayat.
 // Data diurutkan, dipadatkan ke 48 titik, lalu dihaluskan; garis ambang ditandai.
@@ -46,6 +46,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return AppColors.humidityBlue;
       case ChartMetric.gas:
         return AppColors.warningAmber;
+      case ChartMetric.cahaya:
+        return const Color(0xFFEA580C);
     }
   }
 
@@ -57,6 +59,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return '%';
       case ChartMetric.gas:
         return 'PPM';
+      case ChartMetric.cahaya:
+        return 'Lux';
     }
   }
 
@@ -68,6 +72,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return model.kelembapan;
       case ChartMetric.gas:
         return model.kadarGas;
+      case ChartMetric.cahaya:
+        return model.cahaya;
     }
   }
 
@@ -79,6 +85,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return widget.humidityMax;
       case ChartMetric.gas:
         return widget.gasMax;
+      case ChartMetric.cahaya:
+        return 300.0;
     }
   }
 
@@ -90,13 +98,13 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return widget.humidityMin;
       case ChartMetric.gas:
         return null;
+      case ChartMetric.cahaya:
+        return null;
     }
   }
 
-  // / Garis batas bawah visual agar ketiga tab (Suhu, Kelembapan, Kadar Gas)
-  // / konsisten memiliki bingkai Maks & Min seperti grafik Kelembapan.
-  // Garis referensi bawah selalu ada agar ketiga tab punya bingkai Maks/Min
-  // yang sama. Untuk gas tidak ada ambang bawah medis, jadi dipakai 5 PPM
+  // Garis referensi bawah selalu ada agar keempat tab punya bingkai Maks/Min
+  // yang sama. Untuk gas/cahaya tidak ada ambang bawah medis.
   double get _lowerReferenceLine {
     switch (_selectedMetric) {
       case ChartMetric.suhu:
@@ -105,6 +113,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         return widget.humidityMin;
       case ChartMetric.gas:
         return 5.0;
+      case ChartMetric.cahaya:
+        return 0.0;
     }
   }
 
@@ -142,6 +152,7 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         suhu: avg((e) => e.suhu),
         kelembapan: avg((e) => e.kelembapan),
         kadarGas: avg((e) => e.kadarGas),
+        cahaya: avg((e) => e.cahaya),
       ));
     }
     return out;
@@ -171,7 +182,9 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
   // Evaluasi anomali per item; pada mode gabungan, tiap titik dicek memakai
   // standar zonanya sendiri agar data Ruang Steril (15-25 C) tidak dianggap bahaya.
   bool _isModelAnomalous(SensorModel model) {
-    if (!widget.isMultiZone || _selectedMetric == ChartMetric.gas) {
+    if (!widget.isMultiZone ||
+        _selectedMetric == ChartMetric.gas ||
+        _selectedMetric == ChartMetric.cahaya) {
       return _isValAnomalous(_extractValue(model));
     }
     final isSterile = model.deviceId == 'device_2';
@@ -222,10 +235,11 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
       if (rawVals[i] > maxVal) maxVal = rawVals[i];
     }
 
-    // Mode gabungan hanya menggambar garis batas pada Kadar Gas karena batas
+    // Mode gabungan hanya menggambar garis batas pada Gas & Cahaya karena batas
     // suhu/kelembapan Rak Vaksin (2-8 C) berbeda dengan Ruang Steril (15-25 C).
-    final bool showRangeThresholds =
-        !widget.isMultiZone || _selectedMetric == ChartMetric.gas;
+    final bool showRangeThresholds = !widget.isMultiZone ||
+        _selectedMetric == ChartMetric.gas ||
+        _selectedMetric == ChartMetric.cahaya;
 
     double effectiveMin = showRangeThresholds && _lowerReferenceLine < minVal
         ? _lowerReferenceLine
@@ -236,7 +250,7 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
         ? _upperThreshold!
         : maxVal;
 
-    // Tentukan interval sumbu Y yang rapi
+    // Tentukan interval sumbu Y yang rapi (termasuk rentang Lux 0-500)
     final double span = (effectiveMax - effectiveMin).abs();
     double yInterval = 5.0;
     if (span <= 8) {
@@ -245,8 +259,12 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
       yInterval = 2.0;
     } else if (span <= 40) {
       yInterval = 5.0;
+    } else if (span <= 100) {
+      yInterval = 20.0;
+    } else if (span <= 250) {
+      yInterval = 50.0;
     } else {
-      yInterval = 10.0;
+      yInterval = 100.0;
     }
 
     // Bulatkan chartMinY ke bawah dan chartMaxY ke atas mengikuti interval
@@ -335,8 +353,9 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
             child: Row(
               children: [
                 _buildSegmentItem('Suhu', ChartMetric.suhu),
-                _buildSegmentItem('Kelembapan', ChartMetric.kelembapan),
-                _buildSegmentItem('Kadar Gas', ChartMetric.gas),
+                _buildSegmentItem('Lembap', ChartMetric.kelembapan),
+                _buildSegmentItem('Gas', ChartMetric.gas),
+                _buildSegmentItem('Cahaya', ChartMetric.cahaya),
               ],
             ),
           ),
@@ -395,128 +414,128 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
             },
           ),
           const SizedBox(height: AppSpacing.md),
-          // FlChart LineChart
-          SizedBox(
-            height: 200,
-            child: LineChart(
-              LineChartData(
-                clipData: const FlClipData.all(),
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    if (showRangeThresholds && _upperThreshold != null)
-                      HorizontalLine(
-                        y: _upperThreshold!,
-                        color: AppColors.alertRed.withAlpha(220),
-                        strokeWidth: 1.5,
-                        dashArray: [6, 4],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          alignment: Alignment.topRight,
-                          padding: const EdgeInsets.only(right: 8, bottom: 2),
-                          style: const TextStyle(
-                            color: AppColors.alertRed,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                          labelResolver: (line) =>
-                              'Maks (${line.y.toStringAsFixed(0)} $_metricUnit)',
-                        ),
-                      ),
-                    if (showRangeThresholds)
-                      HorizontalLine(
-                        y: _lowerReferenceLine,
-                        color: const Color(0xFF0284C7),
-                        strokeWidth: 1.3,
-                        dashArray: [6, 4],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          alignment: Alignment.bottomRight,
-                          padding: const EdgeInsets.only(right: 8, top: 2),
-                          style: const TextStyle(
-                            color: Color(0xFF0284C7),
-                            fontSize: 9.0,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          labelResolver: (line) =>
-                              'Min (${line.y.toStringAsFixed(0)} $_metricUnit)',
-                        ),
-                      ),
-                  ],
-                ),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: yInterval,
-                  getDrawingHorizontalLine: (value) => const FlLine(
-                    color: Color(0xFFF1F5F9),
-                    strokeWidth: 1,
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 26,
-                      interval: yInterval,
-                      getTitlesWidget: (value, meta) {
-                        // Hindari menggambar angka di batas min atau max agar tidak tabrakan/terpotong
-                        if (value <= meta.min + 0.01 || value >= meta.max - 0.01) {
-                          return const SizedBox.shrink();
-                        }
-                        // Pastikan hanya kelipatan pas interval yang dirender
-                        final remainder = (value / yInterval).round() * yInterval;
-                        if ((value - remainder).abs() > 0.05) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Text(
-                            value.toStringAsFixed(0),
+          // FlChart LineChart (diberi padding kanan/atas agar label waktu & kurva tidak terpotong)
+          Padding(
+            padding: const EdgeInsets.only(right: 14, top: 6),
+            child: SizedBox(
+              height: 210,
+              child: LineChart(
+                LineChartData(
+                  clipData: const FlClipData.all(),
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      if (showRangeThresholds && _upperThreshold != null)
+                        HorizontalLine(
+                          y: _upperThreshold!,
+                          color: AppColors.alertRed.withAlpha(220),
+                          strokeWidth: 1.5,
+                          dashArray: [6, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            padding: const EdgeInsets.only(right: 6, bottom: 2),
                             style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            textAlign: TextAlign.right,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 22,
-                      interval: 1.0,
-                      getTitlesWidget: (value, meta) {
-                        final idx = value.round();
-                        if ((value - idx).abs() > 0.05 ||
-                            !labelIndices.contains(idx) ||
-                            idx < 0 ||
-                            idx >= items.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final displayTime = _extractTimeLabel(
-                          items[idx],
-                          includeSeconds: showSeconds,
-                        );
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            displayTime,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
+                              color: AppColors.alertRed,
                               fontSize: 9.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w800,
                             ),
+                            labelResolver: (line) =>
+                                'Maks (${line.y.toStringAsFixed(0)} $_metricUnit)',
                           ),
-                        );
-                      },
+                        ),
+                      if (showRangeThresholds && _lowerReferenceLine > 0)
+                        HorizontalLine(
+                          y: _lowerReferenceLine,
+                          color: const Color(0xFF0284C7),
+                          strokeWidth: 1.3,
+                          dashArray: [6, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            padding: const EdgeInsets.only(right: 6, bottom: 2),
+                            style: const TextStyle(
+                              color: Color(0xFF0284C7),
+                              fontSize: 9.0,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            labelResolver: (line) =>
+                                'Min (${line.y.toStringAsFixed(0)} $_metricUnit)',
+                          ),
+                        ),
+                    ],
+                  ),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: yInterval,
+                    getDrawingHorizontalLine: (value) => const FlLine(
+                      color: Color(0xFFF1F5F9),
+                      strokeWidth: 1,
                     ),
                   ),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                ),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 34,
+                        interval: yInterval,
+                        getTitlesWidget: (value, meta) {
+                          if (value <= meta.min + 0.01 || value >= meta.max - 0.01) {
+                            return const SizedBox.shrink();
+                          }
+                          final remainder = (value / yInterval).round() * yInterval;
+                          if ((value - remainder).abs() > 0.05) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Text(
+                              value.toStringAsFixed(0),
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              textAlign: TextAlign.right,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 24,
+                        interval: 1.0,
+                        getTitlesWidget: (value, meta) {
+                          final idx = value.round();
+                          if ((value - idx).abs() > 0.05 ||
+                              !labelIndices.contains(idx) ||
+                              idx < 0 ||
+                              idx >= items.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final displayTime = _extractTimeLabel(
+                            items[idx],
+                            includeSeconds: showSeconds,
+                          );
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              displayTime,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  ),
                 borderData: FlBorderData(show: false),
                 minX: items.length == 1 ? -0.5 : -0.25,
                 maxX: items.length == 1
@@ -591,6 +610,7 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                 ],
               ),
             ),
+          ),
           ),
         ],
       ),
