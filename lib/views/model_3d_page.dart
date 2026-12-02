@@ -1,5 +1,6 @@
 // model_3d_page.dart — Digital twin
 // Model GLB dan denah vektor; pilihan zona mengubah kamera.
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:provider/provider.dart';
@@ -324,8 +325,11 @@ class _Model3dPageState extends State<Model3dPage> {
                   children: [
                     if (_is3dModel)
                       ModelViewer(
-                        key: ValueKey('3d-model-$_selectedZone-$_autoRotate-v7'),
-                        src: 'assets/models/model_3d_v3.glb',
+                        key: ValueKey('3d-model-$_selectedZone-$_autoRotate-v8'),
+                        // ponytail: Flutter Web menyajikan aset pubspec di prefix assets/assets/
+                        src: kIsWeb
+                            ? 'assets/assets/models/model_3d_v3.glb'
+                            : 'assets/models/model_3d_v3.glb',
                         alt: 'Digital Twin Miniatur Gudang Farmasi 3D',
                         autoRotate: _autoRotate,
                         autoRotateDelay: 2000,
