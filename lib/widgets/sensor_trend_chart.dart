@@ -592,13 +592,14 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
                     color: _metricColor,
                     barWidth: 2.6,
                     isStrokeCapRound: true,
+                    // ponytail: sembunyikan dot statis agar kurva bersih; tampilkan hanya saat 1 titik atau disentuh
                     dotData: FlDotData(
-                      show: items.length <= 28,
+                      show: items.length == 1,
                       getDotPainter: (spot, percent, bar, idx) =>
                           FlDotCirclePainter(
-                        radius: 2.6,
+                        radius: 3.0,
                         color: _metricColor,
-                        strokeWidth: 1.2,
+                        strokeWidth: 1.5,
                         strokeColor: Colors.white,
                       ),
                     ),
