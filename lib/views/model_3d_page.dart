@@ -613,7 +613,7 @@ class _Model3dPageState extends State<Model3dPage> {
                 ),
               ),
             ),
-            // Bento Warehouse Specs
+            // Spesifikasi ringkas (2x2 + kartu Pintu & Stok Obat terpusat di bawah)
             Row(
               children: [
                 Expanded(
@@ -621,7 +621,6 @@ class _Model3dPageState extends State<Model3dPage> {
                     icon: Icons.warehouse_rounded,
                     title: 'Luas Ruang',
                     value: '96 m²',
-                    detail: 'Dimensi 12 × 8 m',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -630,7 +629,6 @@ class _Model3dPageState extends State<Model3dPage> {
                     icon: Icons.thermostat_rounded,
                     title: 'Suhu & Lembap',
                     value: 'DHT22',
-                    detail: 'Standar 2–8°C • 35–60%',
                   ),
                 ),
               ],
@@ -643,16 +641,14 @@ class _Model3dPageState extends State<Model3dPage> {
                     icon: Icons.co2_rounded,
                     title: 'Gas & Cahaya',
                     value: 'MQ-2 & LDR',
-                    detail: '< 50 PPM • < 300 Lux',
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: _buildBentoSpecCard(
                     icon: Icons.wb_iridescent_rounded,
-                    title: 'Sterilisasi Ruang',
+                    title: 'Sterilisasi',
                     value: 'UV-C + PIR',
-                    detail: 'Interlock Otomatis',
                   ),
                 ),
               ],
@@ -662,8 +658,7 @@ class _Model3dPageState extends State<Model3dPage> {
               icon: Icons.lock_outline_rounded,
               title: 'Pintu & Stok Obat',
               value: 'Reed Switch & HC-SR04',
-              detail: 'Deteksi pintu, jarak stok & indikator LED RGB',
-              isFullWidth: true,
+              isCentered: true,
             ),
           ],
         );
@@ -748,11 +743,36 @@ class _Model3dPageState extends State<Model3dPage> {
     required IconData icon,
     required String title,
     required String value,
-    required String detail,
-    bool isFullWidth = false,
+    bool isCentered = false,
   }) {
+    final textContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textMuted,
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textDark,
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -766,6 +786,8 @@ class _Model3dPageState extends State<Model3dPage> {
         ],
       ),
       child: Row(
+        mainAxisAlignment:
+            isCentered ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
@@ -776,39 +798,10 @@ class _Model3dPageState extends State<Model3dPage> {
             child: Icon(icon, color: AppColors.pharmaNavy, size: 18),
           ),
           const SizedBox(width: AppSpacing.sm + 2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textDark,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  detail,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.textMuted,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
+          if (isCentered)
+            Flexible(child: textContent)
+          else
+            Expanded(child: textContent),
         ],
       ),
     );
