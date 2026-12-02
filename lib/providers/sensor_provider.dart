@@ -66,7 +66,7 @@ class SensorProvider extends ChangeNotifier {
 
   bool _isConnected = false;
   bool _isInitialLoading = true;
-  bool _isOperator = true;
+  bool _isOperator = false;
   final List<AppNotification> _notifications = [];
   
   // Threshold values (loaded from storage)

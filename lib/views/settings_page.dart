@@ -41,8 +41,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String _userName = 'Pengguna Farmasi';
   String _userEmail = 'user@smartpharma.id';
   String _authProvider = 'Smart Pharma';
-  String _userRole = 'operator';
-  bool _isOperator = true;
+  String _userRole = 'user';
+  bool _isOperator = false;
   int? _currentUserId;
   String _userAvatar = '';
   bool _isLoading = true;
@@ -2461,58 +2461,60 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // 3. GROUP 2: JARINGAN & SENSOR
-        _buildSectionHeader('JARINGAN & SENSOR'),
-        _buildGroupCard(
-          children: [
-            _buildSettingRow(
-              icon: Icons.dns_rounded,
-              title: 'Server Jaringan',
-              description: 'Host: ${_ipController.text}',
-              trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
-              onTap: _showNetworkConfigModal,
-              showDivider: true,
-            ),
-            _buildSettingRow(
-              icon: Icons.tune_rounded,
-              title: 'Batas Ambang Sensor',
-              description: '${_tempMin.toStringAsFixed(0)}–${_tempMax.toStringAsFixed(0)}°C • <${_gasMax.toStringAsFixed(0)} PPM',
-              trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
-              onTap: _showThresholdsModal,
-              showDivider: true,
-            ),
-            _buildSettingRow(
-              icon: Icons.hub_rounded,
-              title: 'Layanan Telemetri',
-              description: 'MQTT & REST API',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.activeGreen.withAlpha(20),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      '● Aktif',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.activeGreen,
+        // 3. GROUP 2: JARINGAN & SENSOR (khusus Admin/Operator)
+        if (_isOperator) ...[
+          _buildSectionHeader('JARINGAN & SENSOR'),
+          _buildGroupCard(
+            children: [
+              _buildSettingRow(
+                icon: Icons.dns_rounded,
+                title: 'Server Jaringan',
+                description: 'Host: ${_ipController.text}',
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
+                onTap: _showNetworkConfigModal,
+                showDivider: true,
+              ),
+              _buildSettingRow(
+                icon: Icons.tune_rounded,
+                title: 'Batas Ambang Sensor',
+                description: '${_tempMin.toStringAsFixed(0)}–${_tempMax.toStringAsFixed(0)}°C • <${_gasMax.toStringAsFixed(0)} PPM',
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
+                onTap: _showThresholdsModal,
+                showDivider: true,
+              ),
+              _buildSettingRow(
+                icon: Icons.hub_rounded,
+                title: 'Layanan Telemetri',
+                description: 'MQTT & REST API',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.activeGreen.withAlpha(20),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        '● Aktif',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.activeGreen,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
-                ],
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
+                  ],
+                ),
+                onTap: _showServicesModal,
+                showDivider: false,
               ),
-              onTap: _showServicesModal,
-              showDivider: false,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
 
         // 4. GROUP 3: APLIKASI
         _buildSectionHeader('APLIKASI'),
