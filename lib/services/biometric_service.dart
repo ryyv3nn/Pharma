@@ -1,6 +1,6 @@
 // biometric_service.dart — Login biometrik
 // Membuka token tersimpan; bukan pengganti autentikasi server.
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
 
 // Pembungkus local_auth. Biometrik hanya membuka sesi yang tokennya sudah
@@ -9,13 +9,14 @@ class BiometricService {
   final LocalAuthentication _auth = LocalAuthentication();
 
   // True bila perangkat punya sensor dan sudah mendaftarkan biometrik.
-  // PlatformException (mis. emulator tanpa hardware) diperlakukan sebagai false.
+  // Di web atau perangkat tanpa hardware/plugin, kembalikan false dengan aman.
   Future<bool> isDeviceSupported() async {
+    if (kIsWeb) return false;
     try {
       final bool canCheck = await _auth.canCheckBiometrics;
       final bool isSupported = await _auth.isDeviceSupported();
       return canCheck || isSupported;
-    } on PlatformException {
+    } catch (_) {
       return false;
     }
   }
@@ -23,9 +24,10 @@ class BiometricService {
   // Daftar jenis biometrik terdaftar (sidik jari, wajah, iris) untuk
   // menyesuaikan ikon dan teks di halaman login.
   Future<List<BiometricType>> getAvailableBiometrics() async {
+    if (kIsWeb) return <BiometricType>[];
     try {
       return await _auth.getAvailableBiometrics();
-    } on PlatformException {
+    } catch (_) {
       return <BiometricType>[];
     }
   }
@@ -34,6 +36,7 @@ class BiometricService {
   Future<bool> authenticate({
     String reason = 'Verifikasi biometrik untuk akses sistem gudang farmasi',
   }) async {
+    if (kIsWeb) return false;
     try {
       final supported = await isDeviceSupported();
       if (!supported) return false;
@@ -43,7 +46,7 @@ class BiometricService {
         biometricOnly: true,
         persistAcrossBackgrounding: true,
       );
-    } on PlatformException {
+    } catch (_) {
       return false;
     }
   }

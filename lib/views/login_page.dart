@@ -4,7 +4,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/sensor_provider.dart';
 import '../services/api_service.dart';
 import '../services/biometric_service.dart';
 import '../services/storage_service.dart';
@@ -126,6 +128,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       final restored = await StorageService().restoreSessionFromBiometric();
       if (!mounted) return;
       if (restored) {
+        await context.read<SensorProvider>().refreshUserRole();
+        if (!mounted) return;
         Navigator.pushReplacementNamed(context, '/main');
       } else {
         setState(() => _canUseBiometrics = false);
@@ -305,6 +309,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
           );
 
           if (mounted) {
+            await context.read<SensorProvider>().refreshUserRole();
+            if (!mounted) return;
             Navigator.pushReplacementNamed(context, '/main');
           }
         } else {
@@ -331,8 +337,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             role: role,
           );
 
-          // 4. Sukses -> Pindah ke Dashboard
+          // 4. Segarkan peran di SensorProvider lalu pindah ke Dashboard
           if (mounted) {
+            await context.read<SensorProvider>().refreshUserRole();
+            if (!mounted) return;
             Navigator.pushReplacementNamed(context, '/main');
           }
         }

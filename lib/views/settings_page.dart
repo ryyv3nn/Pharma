@@ -76,10 +76,10 @@ class _SettingsPageState extends State<SettingsPage> {
         _storageService.getThresholds(),
         _storageService.getUserProfile(),
         _storageService.isBiometricEnabled(),
-        _biometricService.isDeviceSupported().timeout(
-          const Duration(milliseconds: 500),
-          onTimeout: () => false,
-        ),
+        _biometricService
+            .isDeviceSupported()
+            .timeout(const Duration(milliseconds: 500), onTimeout: () => false)
+            .catchError((_) => false),
       ]);
 
       if (!mounted) return;
@@ -129,7 +129,11 @@ class _SettingsPageState extends State<SettingsPage> {
       _apiService.fetchMyProfile().then((myProfile) {
         if (mounted) {
           final r = myProfile['role']?.toString().toLowerCase() ?? _userRole;
+          final serverName = (myProfile['full_name'] ?? myProfile['name'] ?? '').toString().trim();
+          final serverEmail = (myProfile['email'] ?? '').toString().trim();
           setState(() {
+            if (serverName.isNotEmpty) _userName = serverName;
+            if (serverEmail.isNotEmpty) _userEmail = serverEmail;
             _userRole = r;
             _isOperator = r == 'operator' || r == 'admin';
             _currentUserId = (myProfile['id'] as num?)?.toInt() ?? _currentUserId;
