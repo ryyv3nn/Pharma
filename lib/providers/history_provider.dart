@@ -1,5 +1,5 @@
-// history_provider.dart — Riwayat telemetri
-// Muat log (maks 50), status loading/error, ekspor CSV.
+// history_provider.dart - Riwayat telemetri
+// Muat log (maks 20), status loading/error, ekspor CSV.
 import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
@@ -20,13 +20,13 @@ class HistoryProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  // Mengembalikan maks 25 log terbaru sesuai filter zona (null = semua zona).
+  // Mengembalikan maks 20 log terbaru sesuai filter zona (null = semua zona).
   List<SensorModel> historyForDevice(String? deviceId) {
     if (deviceId == null) return _historyList;
     final filtered = deviceId == 'device_2'
         ? _allHistory.where((e) => e.deviceId == 'device_2')
         : _allHistory.where((e) => e.deviceId != 'device_2');
-    return filtered.take(25).toList();
+    return filtered.take(20).toList();
   }
 
   // Memuat log pertama kali provider dibuat (saat aplikasi start).
@@ -45,8 +45,8 @@ Future<void> fetchHistory() async {
     try {
       final result = await _apiService.fetchSensorHistory(limit: 100);
       _allHistory = result;
-      // Batasi maksimal 25 log terbaru agar tampilan mobile tetap ringkas & cepat
-      _historyList = result.length > 25 ? result.take(25).toList() : result;
+      // Batasi maksimal 20 log terbaru agar tampilan mobile tetap ringkas & cepat
+      _historyList = result.length > 20 ? result.take(20).toList() : result;
       _errorMessage = null;
     } catch (e) {
       // Pesan error diterjemahkan ke bahasa manusia; pengguna tidak perlu melihat
