@@ -179,23 +179,8 @@ class _SensorTrendChartState extends State<SensorTrendChart> {
     return false;
   }
 
-  // Evaluasi anomali per item; pada mode gabungan, tiap titik dicek memakai
-  // standar zonanya sendiri agar data Ruang Steril (15-25 C) tidak dianggap bahaya.
   bool _isModelAnomalous(SensorModel model) {
-    if (!widget.isMultiZone ||
-        _selectedMetric == ChartMetric.gas ||
-        _selectedMetric == ChartMetric.cahaya) {
-      return _isValAnomalous(_extractValue(model));
-    }
-    final isSterile = model.deviceId == 'device_2';
-    if (_selectedMetric == ChartMetric.suhu) {
-      final minT = isSterile ? 15.0 : widget.tempMin;
-      final maxT = isSterile ? 25.0 : widget.tempMax;
-      return model.suhu < minT || model.suhu > maxT;
-    }
-    final minH = isSterile ? 45.0 : widget.humidityMin;
-    final maxH = isSterile ? 60.0 : widget.humidityMax;
-    return model.kelembapan < minH || model.kelembapan > maxH;
+    return _isValAnomalous(_extractValue(model));
   }
 
   String _extractTimeLabel(SensorModel item, {required bool includeSeconds}) {

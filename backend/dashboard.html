@@ -1835,7 +1835,7 @@
           </div>
           <div class="metric-foot">
             <span>Device 2 &bull; Gerak</span>
-            <span>Ruang Steril</span>
+            <span>Gudang Farmasi</span>
           </div>
         </div>
 
@@ -1870,8 +1870,8 @@
             <div id="valDev2Interlock" class="metric-value mono">Aman</div>
           </div>
           <div class="metric-foot">
-            <span>Ruang Steril</span>
-            <span id="valDev2Climate" class="mono">20.0 C &bull; 50%</span>
+            <span>Keamanan &amp; UV</span>
+            <span id="valDev2Climate" class="mono">-- C &bull; --%</span>
           </div>
         </div>
       </section>
@@ -1900,7 +1900,7 @@
               <div class="sim-dev-head">
                 <span class="sim-dev-title">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-bright)" stroke-width="2.2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
-                  <span>Device 1 &bull; Rak Vaksin</span>
+                  <span>Device 1 &bull; Iklim &amp; Udara</span>
                 </span>
                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-sm" onclick="presetSim1(4.2, 46.0, 9.0, 180)">Aman (4.2°)</button>
@@ -2795,13 +2795,14 @@
       const elD2Badge = document.getElementById("dev2StatusBadge");
       const elD2Lock = document.getElementById("valDev2Interlock");
       const elD2Clim = document.getElementById("valDev2Climate");
-      if (elD2Clim && dev2Data) {
-        if (Number(dev2Data.suhu) > 0 || Number(dev2Data.kelembapan) > 0) {
-          elD2Clim.textContent = `${Number(dev2Data.suhu).toFixed(1)} C • ${Math.round(Number(dev2Data.kelembapan))}%`;
-        } else if (Number(dev2Data.jarak_stok) > 0) {
+      if (elD2Clim) {
+        const refClim = dev1Data || dev2Data;
+        if (refClim && (Number(refClim.suhu) > 0 || Number(refClim.kelembapan) > 0)) {
+          elD2Clim.textContent = `${Number(refClim.suhu).toFixed(1)} C • ${Math.round(Number(refClim.kelembapan))}%`;
+        } else if (dev2Data && Number(dev2Data.jarak_stok) > 0) {
           elD2Clim.textContent = `Stok ${Number(dev2Data.jarak_stok).toFixed(0)} cm`;
         } else {
-          elD2Clim.textContent = 'Ruang Steril';
+          elD2Clim.textContent = 'Keamanan & UV';
         }
       }
       if (d2Pintu || d2Pir) {
@@ -2906,7 +2907,7 @@
             "Authorization": "Bearer " + bearerToken
           },
           body: JSON.stringify({
-            device_id: suhu > 12 ? "device_2" : "device_1",
+            device_id: "device_1",
             suhu,
             kelembapan,
             kadar_gas,
@@ -3519,9 +3520,6 @@
 
       const payload = {
         device_id: 'device_2',
-        suhu: 20.0,
-        kelembapan: 50.0,
-        kadar_gas: 8.5,
         status_pintu: pVal,
         deteksi_gerak: pirVal,
         status_uv: uvVal,

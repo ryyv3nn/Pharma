@@ -1820,10 +1820,12 @@ class _SettingsPageState extends State<SettingsPage> {
                                   }
                                   setModalState(() => isSavingIp = true);
                                   await _storageService.saveServerIp(newIp);
+                                  ApiService.invalidateHostCache();
                                   if (!mounted) return;
                                   setState(() {
                                     _ipController.text = newIp;
                                   });
+                                  context.read<SensorProvider>().reconnect();
                                   if (sheetCtx.mounted) {
                                     Navigator.pop(sheetCtx);
                                   }
@@ -2080,7 +2082,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   border: Border.all(color: AppColors.containerLow),
                 ),
                 child: const Text(
-                  'Aplikasi monitoring lingkungan penyimpanan vaksin (Cold Storage 2–8°C) dan ruang steril (Cleanroom 15–25°C) terintegrasi dengan telemetri IoT, deteksi gas, sterilisasi UV-C, dan Digital Twin 3D.',
+                  'Aplikasi monitoring ruang penyimpanan farmasi (2–8°C) dengan dua node ESP32 (Node 1: iklim & gas; Node 2: keamanan, stok & sterilisasi UV-C) dan Digital Twin 3D.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11.5, color: AppColors.textDark, height: 1.4),
                 ),

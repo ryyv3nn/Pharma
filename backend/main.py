@@ -478,29 +478,23 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
     except (ValueError, TypeError):
         jarak_stok = 0.0
 
-    has_climate = (data.get("suhu") is not None or data.get("temperature_ds18b20") is not None or data.get("temperature_dht") is not None)
+    # Node 2 berada di ruangan yang sama dan tidak memiliki sensor iklim/gas/cahaya:
+    # selalu wariskan pembacaan terbaru Node 1 sebelum evaluasi status ruangan.
+    d1_live = _LATEST_LIVE_DATA.get("device_1") if device_id == "device_2" else None
+    if d1_live:
+        suhu = float(d1_live.get("suhu") or 0.0)
+        kelembapan = float(d1_live.get("kelembapan") or 0.0)
+        kadar_gas = float(d1_live.get("kadar_gas") or 0.0)
+        cahaya = float(d1_live.get("cahaya") or 0.0)
+
     if kadar_gas > 50 or status_pintu == 1 or cahaya > 600:
         status = "Bahaya"
-    elif device_id == "device_2" and not has_climate:
+    elif device_id == "device_2" and not d1_live:
         status = "Peringatan" if deteksi_gerak == 1 else "Aman"
     elif suhu < 2.0 or suhu > 8.0 or kelembapan < 35.0 or kelembapan > 60.0 or cahaya > 300 or deteksi_gerak == 1:
         status = "Peringatan"
     else:
         status = "Aman"
-
-    # Device 2 tidak punya sensor iklim/gas/cahaya sendiri: wariskan per-field yang kosong
-    # dari pembacaan terbaru Device 1 agar riwayat log tidak pernah menyimpan 0 untuk gas/cahaya.
-    if device_id == "device_2":
-        d1_live = _LATEST_LIVE_DATA.get("device_1")
-        if d1_live:
-            if data.get("suhu") is None and data.get("temperature_ds18b20") is None and data.get("temperature_dht") is None:
-                suhu = float(d1_live.get("suhu") or 0.0)
-            if data.get("kelembapan") is None and data.get("humidity_dht") is None and data.get("humidity") is None:
-                kelembapan = float(d1_live.get("kelembapan") or 0.0)
-            if data.get("kadar_gas") is None and data.get("gas") is None:
-                kadar_gas = float(d1_live.get("kadar_gas") or 0.0)
-            if data.get("cahaya") is None and data.get("lux") is None and data.get("light") is None:
-                cahaya = float(d1_live.get("cahaya") or 0.0)
 
     now_ts = time.time()
     wib_now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7)))

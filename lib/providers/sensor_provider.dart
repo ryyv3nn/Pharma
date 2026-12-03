@@ -46,14 +46,12 @@ class SensorProvider extends ChangeNotifier {
     status: 'Normal (Suhu & Udara Gudang)',
   );
 
-  // Inisialisasi awal Node 2 (Ruang Steril & Cleanroom).
-  // Dokumentasi: Nilai default suhu (22.0 C) & kelembapan (50.0%) disesuaikan dengan
-  // standar Cleanroom ISO/BPOM (15 - 25 C) agar saat aplikasi pertama kali dibuka
-  // tidak menampilkan angka 0.0 C / 0% sebelum telemetri MQTT mengalir.
+  // Inisialisasi awal Node 2 (Keamanan & UV-C dalam ruangan yang sama).
+  // Suhu & kelembapan menyalin Node 1 karena hanya Node 1 yang memiliki sensor iklim.
   SensorModel _device2Data = SensorModel(
     deviceId: 'device_2',
-    suhu: 22.0,
-    kelembapan: 50.0,
+    suhu: 4.2,
+    kelembapan: 45.0,
     deteksiGerak: 0,
     statusPintu: 0,
     jarakStok: 28.0,
@@ -99,14 +97,14 @@ class SensorProvider extends ChangeNotifier {
   double get humidityMax => _humidityMax;
   double get gasMax => _gasMax;
 
-  // Context-aware zone thresholds
+  // Satu ruangan gudang memakai ambang iklim yang sama untuk kedua node.
   bool get isVaccineRack => _selectedDeviceId == 'device_1';
-  double get currentTempMin => isVaccineRack ? _tempMin : 15.0;
-  double get currentTempMax => isVaccineRack ? _tempMax : 25.0;
-  double get currentHumidityMin => isVaccineRack ? _humidityMin : 45.0;
-  double get currentHumidityMax => isVaccineRack ? _humidityMax : 60.0;
+  double get currentTempMin => _tempMin;
+  double get currentTempMax => _tempMax;
+  double get currentHumidityMin => _humidityMin;
+  double get currentHumidityMax => _humidityMax;
   String get currentZoneName =>
-      isVaccineRack ? 'Rak Vaksin (Cold Storage)' : 'Ruang Steril (Cleanroom)';
+      isVaccineRack ? 'Iklim & Udara (Node 1)' : 'Keamanan & UV-C (Node 2)';
 
   // Urutan inisialisasi: ambang batas dari penyimpanan, koneksi MQTT
   // (termasuk fetch REST awal), lalu peran pengguna.
@@ -276,13 +274,21 @@ class SensorProvider extends ChangeNotifier {
         _device1Data = dev1Entry.copyWith(deviceId: 'device_1');
         _buzzerActive = _device1Data.isBuzzerAktif;
 
-        // Cari data terbaru untuk device_2 jika ada di history
+        // Cari data terbaru untuk device_2, lalu sinkronkan iklim ruangan dari Node 1
         final dev2Matches = history.where((h) => h.deviceId == 'device_2');
         if (dev2Matches.isNotEmpty) {
-          _device2Data = dev2Matches.first;
+          _device2Data = dev2Matches.first.copyWith(
+            suhu: _device1Data.suhu,
+            kelembapan: _device1Data.kelembapan,
+            kadarGas: _device1Data.kadarGas,
+            cahaya: _device1Data.cahaya,
+          );
         } else {
-          // Jika backend belum memiliki log eksplisit device_2, sinkronkan waktu & parameter ruangan
           _device2Data = _device2Data.copyWith(
+            suhu: _device1Data.suhu,
+            kelembapan: _device1Data.kelembapan,
+            kadarGas: _device1Data.kadarGas,
+            cahaya: _device1Data.cahaya,
             waktu: history.first.waktu,
           );
         }
@@ -317,21 +323,21 @@ class SensorProvider extends ChangeNotifier {
     
     _mqttService.onDataReceived = (data) {
       if (data.deviceId == 'device_2') {
-        final hasClimate = data.suhu > 0 || data.kelembapan > 0;
-        _device2Data = hasClimate
-            ? data
-            : data.copyWith(
-                suhu: _device1Data.suhu > 0 ? _device1Data.suhu : _device2Data.suhu,
-                kelembapan: _device1Data.kelembapan > 0 ? _device1Data.kelembapan : _device2Data.kelembapan,
-              );
+        // Node 2 di ruangan yang sama: selalu pakai iklim terbaru dari Node 1.
+        _device2Data = data.copyWith(
+          suhu: _device1Data.suhu,
+          kelembapan: _device1Data.kelembapan,
+          kadarGas: _device1Data.kadarGas,
+          cahaya: _device1Data.cahaya,
+        );
       } else {
         _device1Data = data;
-        if (_device2Data.suhu == 0 && data.suhu > 0) {
-          _device2Data = _device2Data.copyWith(
-            suhu: data.suhu,
-            kelembapan: data.kelembapan,
-          );
-        }
+        _device2Data = _device2Data.copyWith(
+          suhu: data.suhu,
+          kelembapan: data.kelembapan,
+          kadarGas: data.kadarGas,
+          cahaya: data.cahaya,
+        );
         _buzzerActive = data.isBuzzerAktif;
         // Getaran singkat saat sirine berbunyi: pengguna sering tidak melihat layar
         // ketika alarm terjadi.
@@ -519,7 +525,7 @@ class SensorProvider extends ChangeNotifier {
     _device2Data = _device2Data.copyWith(status: 'Menghubungkan Ulang...');
     notifyListeners();
 
-    final timer = Timer(const Duration(seconds: 4), () {
+    final timer = Timer(const Duration(seconds: 8), () {
       if (_isReconnecting) {
         _isReconnecting = false;
         _isInitialLoading = false;
@@ -531,7 +537,7 @@ class SensorProvider extends ChangeNotifier {
       await Future.wait([
         _fetchInitialApiData(),
         _mqttService.connect(),
-      ]).timeout(const Duration(seconds: 4));
+      ]).timeout(const Duration(seconds: 8));
     } catch (_) {
     } finally {
       timer.cancel();

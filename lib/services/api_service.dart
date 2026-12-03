@@ -55,7 +55,7 @@ class ApiService {
         savedIp != '192.168.33.10') {
       final probeResult = await _probeIp(
         savedIp,
-        const Duration(milliseconds: 800),
+        const Duration(milliseconds: 2500),
       );
       if (probeResult != null) {
         _cachedActiveHost = probeResult;

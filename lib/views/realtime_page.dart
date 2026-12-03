@@ -88,8 +88,8 @@ class RealtimePage extends StatelessWidget {
                   const Spacer(),
                   Text(
                     provider.selectedDeviceId == 'device_1'
-                        ? 'DEV-1 (ESP32 Udara)'
-                        : 'DEV-2 (ESP32 Steril)',
+                        ? 'DEV-1 (Iklim & Udara)'
+                        : 'DEV-2 (Keamanan & UV)',
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -735,7 +735,7 @@ class RealtimePage extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Sensor Gerak (PIR)',
                 value: sensor.isGerakTerdeteksi ? 'Ada Orang' : 'Kosong',
-                subtitle: sensor.isGerakTerdeteksi ? 'UV Lock Aktif (Aman)' : 'Ruang Steril Kosong',
+                subtitle: sensor.isGerakTerdeteksi ? 'UV Lock Aktif (Aman)' : 'Ruangan Kosong',
                 icon: Icons.motion_photos_on_rounded,
                 valueColor: sensor.isGerakTerdeteksi ? AppColors.alertRed : AppColors.activeGreen,
                 iconColor: sensor.isGerakTerdeteksi ? AppColors.alertRed : AppColors.activeGreen,

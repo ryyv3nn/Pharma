@@ -68,11 +68,11 @@ class ClimateDashboardPage extends StatelessWidget {
             p: p,
             safe: safe,
           );
-    final metrics = _buildBentoEnvironmentMetrics(
-      context: context,
-      s: s,
-      p: p,
-    );
+    final sectionTitle =
+        p.isVaccineRack ? 'PARAMETER LINGKUNGAN' : 'DETAIL KEAMANAN & STOK';
+    final metrics = p.isVaccineRack
+        ? _buildBentoEnvironmentMetrics(context: context, s: s, p: p)
+        : _buildBentoSecurityMetrics(context: context, s: s, p: p);
     final controls = _buildSmartControlTiles(context, p, s);
 
     return LayoutBuilder(
@@ -103,11 +103,9 @@ class ClimateDashboardPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (p.isVaccineRack) ...[
-                          _buildSectionTitle('PARAMETER LINGKUNGAN'),
-                          metrics,
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
+                        _buildSectionTitle(sectionTitle),
+                        metrics,
+                        const SizedBox(height: AppSpacing.lg),
                         _buildSectionTitle('KONTROL AKTUATOR'),
                         controls,
                       ],
@@ -133,12 +131,10 @@ class ClimateDashboardPage extends StatelessWidget {
             hero,
             const SizedBox(height: AppSpacing.lg),
 
-            // 3. Parameter Lingkungan (Khusus Rak Vaksin)
-            if (p.isVaccineRack) ...[
-              _buildSectionTitle('PARAMETER LINGKUNGAN'),
-              metrics,
-              const SizedBox(height: AppSpacing.lg),
-            ],
+            // 3. Detail Sensor Node Aktif
+            _buildSectionTitle(sectionTitle),
+            metrics,
+            const SizedBox(height: AppSpacing.lg),
 
             // 4. Tactile Smart Controls
             _buildSectionTitle('KONTROL AKTUATOR'),
@@ -153,8 +149,7 @@ class ClimateDashboardPage extends StatelessWidget {
     );
   }
 
-  // Pemilih node. Kedua tab lebarnya sama (Expanded) supaya target sentuh
-  // seimbang dan tidak ada teks yang terpotong.
+  // Pemilih node dalam 1 ruangan. Kedua tab lebarnya sama (Expanded).
   Widget _selector(SensorProvider p) => Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
@@ -170,8 +165,8 @@ class ClimateDashboardPage extends StatelessWidget {
           ],
         ),
         child: Row(children: [
-          _tab('Rak Vaksin', p.isVaccineRack, () => p.selectDevice('device_1')),
-          _tab('Ruang Steril', !p.isVaccineRack, () => p.selectDevice('device_2')),
+          _tab('Iklim & Udara', p.isVaccineRack, () => p.selectDevice('device_1')),
+          _tab('Keamanan & UV', !p.isVaccineRack, () => p.selectDevice('device_2')),
         ]),
       );
 
@@ -530,7 +525,7 @@ class ClimateDashboardPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'CLEANROOM & STERILISASI',
+                    'KEAMANAN & STERILISASI UV-C',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -541,21 +536,6 @@ class ClimateDashboardPage extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: AppColors.inputBg,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: const Text(
-                  'Standar 15–25°C',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
               ),
             ],
           ),
@@ -686,63 +666,8 @@ class ClimateDashboardPage extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.inputBg,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              border: Border.all(color: AppColors.containerLow, width: 0.8),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildDialSubStat(
-                    'Pintu Akses',
-                    s.isPintuTerbuka ? 'Terbuka' : 'Terkunci',
-                    isAlert: s.isPintuTerbuka,
-                  ),
-                ),
-                Container(height: 16, width: 1, color: AppColors.containerHigh),
-                Expanded(
-                  child: _buildDialSubStat(
-                    'Sensor Gerak',
-                    s.isGerakTerdeteksi ? 'Ada Orang' : 'Kosong',
-                    isAlert: s.isGerakTerdeteksi,
-                  ),
-                ),
-                Container(height: 16, width: 1, color: AppColors.containerHigh),
-                Expanded(
-                  child: _buildDialSubStat(
-                    'Stok Obat',
-                    '${s.jarakStok.toStringAsFixed(0)} cm',
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildDialSubStat(String label, String value, {bool isAlert = false}) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 1.5),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w800,
-            color: isAlert ? AppColors.alertRed : AppColors.textDark,
-          ),
-        ),
-      ],
     );
   }
 
@@ -803,96 +728,174 @@ class ClimateDashboardPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        // Door Security Bar (Tersinkronisasi dengan status pintu fisik/simulasi Node 2)
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              AppToast.info(
-                context,
-                isDoorOpen
-                    ? 'Sensor Pintu: Terbuka! Periksa fisik gudang atau simulasi web.'
-                    : 'Sensor Pintu: Terkunci rapat dan aman.',
-              );
-            },
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 11),
-              decoration: BoxDecoration(
-                color: isDoorOpen ? AppColors.alertRed.withAlpha(16) : AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                border: Border.all(
-                  color: isDoorOpen ? AppColors.alertRed.withAlpha(70) : AppColors.containerLow,
-                  width: 1.0,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0C0E555A),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: (isDoorOpen ? AppColors.alertRed : AppColors.activeGreen).withAlpha(22),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isDoorOpen ? Icons.door_sliding_outlined : Icons.lock_outline_rounded,
-                      color: isDoorOpen ? AppColors.alertRed : AppColors.activeGreen,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm + 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Pintu Gudang',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          isDoorOpen ? 'Terbuka • Perlu Ditutup' : 'Terkunci Rapat',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isDoorOpen ? AppColors.alertRed : AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: (isDoorOpen ? AppColors.alertRed : AppColors.activeGreen).withAlpha(20),
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                    ),
-                    child: Text(
-                      isDoorOpen ? 'TERBUKA' : 'TERKUNCI',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: isDoorOpen ? AppColors.alertRed : AppColors.activeGreen,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        _buildStatusBannerTile(
+          isAlert: isDoorOpen,
+          icon: isDoorOpen ? Icons.door_sliding_outlined : Icons.lock_outline_rounded,
+          accentColor: isDoorOpen ? AppColors.alertRed : AppColors.activeGreen,
+          title: 'Pintu Gudang',
+          subtitle: isDoorOpen ? 'Terbuka • Perlu Ditutup' : 'Terkunci Rapat',
+          badgeText: isDoorOpen ? 'TERBUKA' : 'TERKUNCI',
+          onTap: () {
+            AppToast.info(
+              context,
+              isDoorOpen
+                  ? 'Sensor Pintu: Terbuka! Periksa fisik gudang atau simulasi web.'
+                  : 'Sensor Pintu: Terkunci rapat dan aman.',
+            );
+          },
         ),
       ],
+    );
+  }
+
+  // Kisi metrik keamanan & stok untuk Node 2 agar tinggi tata letak seimbang dengan Node 1.
+  Widget _buildBentoSecurityMetrics({
+    required BuildContext context,
+    required SensorModel s,
+    required SensorProvider p,
+  }) {
+    final bool interlockBlocked = s.isGerakTerdeteksi || s.isPintuTerbuka;
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildBentoMetricTile(
+                icon: Icons.inventory_2_outlined,
+                iconColor: AppColors.pharmaNavy,
+                label: 'Kapasitas Stok',
+                value: '${s.jarakStok.toStringAsFixed(0)} cm',
+                targetText: s.teksKapasitasStok,
+                isSafe: true,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: _buildBentoMetricTile(
+                icon: Icons.shield_outlined,
+                iconColor: interlockBlocked
+                    ? AppColors.alertRed
+                    : (p.isUvActive ? AppColors.uvPurple : AppColors.activeGreen),
+                label: 'Interlock UV-C',
+                value: interlockBlocked
+                    ? 'Dikunci'
+                    : (p.isUvActive ? 'Steril ON' : 'Siap'),
+                targetText: s.isGerakTerdeteksi
+                    ? 'Ada Orang (PIR)'
+                    : (s.isPintuTerbuka ? 'Pintu Terbuka' : 'Ruangan Kosong'),
+                isSafe: !interlockBlocked,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _buildStatusBannerTile(
+          isAlert: interlockBlocked,
+          icon: interlockBlocked ? Icons.gpp_maybe_outlined : Icons.verified_user_outlined,
+          accentColor: interlockBlocked ? AppColors.alertRed : AppColors.pharmaTeal,
+          title: 'Protokol Keselamatan UV',
+          subtitle: 'Pintu ${s.isPintuTerbuka ? "Terbuka" : "Terkunci"} • PIR ${s.isGerakTerdeteksi ? "Ada Orang" : "Kosong"}',
+          badgeText: interlockBlocked ? 'TERKUNCI' : 'AMAN',
+          onTap: () {
+            AppToast.info(
+              context,
+              interlockBlocked
+                  ? 'UV-C otomatis terkunci saat pintu terbuka atau ada orang di dalam ruangan.'
+                  : 'Pintu terkunci dan ruangan kosong — sterilisasi UV-C aman dijalankan.',
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatusBannerTile({
+    required bool isAlert,
+    required IconData icon,
+    required Color accentColor,
+    required String title,
+    required String subtitle,
+    required String badgeText,
+    required VoidCallback onTap,
+  }) {
+    final badgeColor = isAlert ? AppColors.alertRed : AppColors.activeGreen;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 11),
+          decoration: BoxDecoration(
+            color: isAlert ? AppColors.alertRed.withAlpha(16) : AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            border: Border.all(
+              color: isAlert ? AppColors.alertRed.withAlpha(70) : AppColors.containerLow,
+              width: 1.0,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0C0E555A),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accentColor.withAlpha(22),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: accentColor, size: 18),
+              ),
+              const SizedBox(width: AppSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isAlert ? AppColors.alertRed : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: badgeColor.withAlpha(20),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -903,7 +906,7 @@ class ClimateDashboardPage extends StatelessWidget {
     required String value,
     required String targetText,
     required bool isSafe,
-    required double progressValue,
+    double? progressValue,
   }) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -973,18 +976,20 @@ class ClimateDashboardPage extends StatelessWidget {
             ),
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progressValue,
-              minHeight: 4,
-              backgroundColor: AppColors.containerLow,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isSafe ? iconColor : AppColors.alertRed,
+          if (progressValue != null) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: progressValue,
+                minHeight: 4,
+                backgroundColor: AppColors.containerLow,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isSafe ? iconColor : AppColors.alertRed,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

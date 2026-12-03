@@ -245,6 +245,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                               }
                               setModalState(() => isSaving = true);
                               await StorageService().saveServerIp(newIp);
+                              ApiService.invalidateHostCache();
                               if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                               if (mounted) {
                                 AppToast.success(

@@ -21,46 +21,99 @@ class MqttService {
   Function(bool)? get onStatusChanged => onConnectionChanged;
   set onStatusChanged(Function(bool)? callback) => onConnectionChanged = callback;
 
+  bool _isConnecting = false;
+
+  // Mengekstrak hostname murni dari input pengguna (mis. https://host:8001/ -> host).
+  String _cleanHost(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final parsed = Uri.tryParse(trimmed.contains('://') ? trimmed : 'tcp://$trimmed');
+    if (parsed != null && parsed.host.isNotEmpty) return parsed.host;
+    return trimmed.split('/').first.split(':').first;
+  }
+
   // Mencoba kandidat broker satu per satu hingga berhasil.
   Future<void> connect() async {
-    final savedIp = await _storageService.getServerIp();
-    final reachableIp = await _apiService.resolveReachableIp();
+    if (_isConnecting) return;
+    _isConnecting = true;
+    try {
+      await _connectInternal();
+    } finally {
+      _isConnecting = false;
+    }
+  }
+
+  Future<void> _connectInternal() async {
+    if (_client != null) {
+      _client!.autoReconnect = false;
+      try {
+        _client!.disconnect();
+      } catch (_) {}
+      _client = null;
+    }
+
+    final savedHost = _cleanHost(await _storageService.getServerIp());
     final candidates = <String>{
+      if (savedHost.isNotEmpty) savedHost,
+      'mqtt.pharma.web.id',
       'api.pharma.web.id',
       '172.197.249.136',
-      if (reachableIp.isNotEmpty) reachableIp,
-      if (savedIp.isNotEmpty) savedIp,
-      '127.0.0.1',
-      '192.168.253.238',
-      '192.168.1.25',
-      '192.168.33.10',
-      '192.168.1.21',
-      '192.168.137.1',
-      '192.168.33.12',
     }.where((ip) => ip.isNotEmpty && ip != '192.168.1.100').toList();
 
-    for (final serverIp in candidates) {
+    // Hanya probe LAN/API discovery jika kandidat utama gagal.
+    Future<void> appendDiscoveredHost() async {
+      final reachable = _cleanHost(await _apiService.resolveReachableIp());
+      if (reachable.isNotEmpty && !candidates.contains(reachable)) {
+        candidates.add(reachable);
+      }
+      for (final lan in const [
+        '127.0.0.1',
+        '192.168.253.238',
+        '192.168.1.25',
+        '192.168.33.10',
+        '192.168.1.21',
+        '192.168.137.1',
+        '192.168.33.12',
+      ]) {
+        if (!candidates.contains(lan)) candidates.add(lan);
+      }
+    }
+
+    var discoveredAppended = false;
+    for (var i = 0; i < candidates.length; i++) {
+      final serverIp = candidates[i];
       final clientId = 'flutter_pharma_${DateTime.now().millisecondsSinceEpoch}';
-      _client = createMqttClient(serverIp, clientId);
+      final client = createMqttClient(serverIp, clientId);
+      _client = client;
 
       final connMessage = MqttConnectMessage()
           .withClientIdentifier(clientId)
           .startClean()
           .withWillQos(MqttQos.atLeastOnce);
 
-      _client!.connectionMessage = connMessage;
+      client.connectionMessage = connMessage;
 
       try {
-        await _client!.connect().timeout(const Duration(milliseconds: 2500));
+        await client.connect().timeout(const Duration(milliseconds: 6000));
       } catch (e) {
+        client.autoReconnect = false;
         try {
-          _client!.disconnect();
+          client.disconnect();
         } catch (_) {}
+        if (!discoveredAppended && i == candidates.length - 1) {
+          discoveredAppended = true;
+          await appendDiscoveredHost();
+        }
         continue;
       }
 
-      if (_client!.connectionStatus?.state == MqttConnectionState.connected) {
-        await _storageService.saveServerIp(serverIp);
+      if (client.connectionStatus?.state == MqttConnectionState.connected) {
+        client.onDisconnected = () {
+          if (_client == client) onConnectionChanged?.call(false);
+        };
+        client.onAutoReconnected = () {
+          if (_client == client) onConnectionChanged?.call(true);
+        };
         onConnectionChanged?.call(true);
         // Empat topik didukung untuk kompatibilitas: skema lama (pharma/sensor,
         // greenhouse/sensor) dan skema per-device (pharma/device1|device2/sensor).
@@ -95,7 +148,14 @@ class MqttService {
         });
         return;
       } else {
-        _client!.disconnect();
+        client.autoReconnect = false;
+        try {
+          client.disconnect();
+        } catch (_) {}
+        if (!discoveredAppended && i == candidates.length - 1) {
+          discoveredAppended = true;
+          await appendDiscoveredHost();
+        }
       }
     }
 
@@ -113,6 +173,7 @@ class MqttService {
 
   // Menutup koneksi dan memberi sinyal ke UI bahwa status menjadi offline.
   void disconnect() {
+    _client?.autoReconnect = false;
     _client?.disconnect();
     onConnectionChanged?.call(false);
   }

@@ -80,13 +80,13 @@ Future<void> fetchHistory() async {
 
     try {
       List<List<dynamic>> csvData = [
-        ['No', 'Zona', 'Suhu (°C)', 'Kelembapan (%)', 'Kadar Gas (PPM)', 'Cahaya (Lux)', 'Status Pintu', 'Status UV', 'Status', 'Waktu'],
+        ['No', 'Node', 'Suhu (°C)', 'Kelembapan (%)', 'Kadar Gas (PPM)', 'Cahaya (Lux)', 'Status Pintu', 'Status UV', 'Status', 'Waktu'],
         ...targetList.asMap().entries.map((entry) {
           final index = entry.key + 1;
           final item = entry.value;
           return [
             index,
-            item.deviceId == 'device_2' ? 'Ruang Steril' : 'Rak Vaksin',
+            item.deviceId == 'device_2' ? 'Keamanan & UV (Node 2)' : 'Iklim & Udara (Node 1)',
             item.suhu,
             item.kelembapan,
             item.kadarGas,
