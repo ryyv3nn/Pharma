@@ -1,7 +1,7 @@
 name: smart_greenhouse_pbl
 description: "A Smart Greenhouse IoT monitoring application."
 publish_to: 'none'
-version: 1.0.15+16
+version: 1.0.16+17
 
 environment:
   sdk: ^3.13.1
