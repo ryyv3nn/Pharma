@@ -6,7 +6,6 @@
 [![Release](https://img.shields.io/github/v/release/ryyv3nn/Pharma?style=flat-square&color=0E555A)](https://github.com/ryyv3nn/Pharma/releases/latest)
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
 ---
 
@@ -20,8 +19,8 @@
 
 - **Real-time Telemetry & Alarm**: Gauge suhu dan kelembapan, deteksi asap/gas (MQ-2), intensitas cahaya (LDR), status pintu (*reed switch*), gerak manusia (PIR), serta kontrol aktuator dua arah (Kipas, Sirine Buzzer + Mute, Pompa Air, Lampu UV-C dengan *Safety Interlock*, LED RGB).
 - **Multi-Node Switching**: Pemantauan terpisah untuk **Device 1** (Rak Vaksin / Cold Storage) dan **Device 2** (Ruang Steril & Keamanan Pintu).
-- **3D Model & Denah 2D**: Model 3D gudang (`model_3d_v2.glb`) dengan fokus per zona serta tampilan Denah 2D.
-- **Web Admin Dashboard**: Pemantauan cluster 4-Node Docker, statistik , kartu live in-memory (`/sensor/latest`), manajemen staf/operator, simulator perangkat, API Tester, serta filter dan export CSV.
+- **3D Model & Denah 2D**: Model 3D gudang (`model_3d_v3.glb`) dengan fokus per zona serta tampilan Denah 2D.
+- **Web Admin Dashboard**: Pemantauan cluster 4-Node Docker, statistik agregat, kartu live in-memory (`/sensor/latest`), manajemen staf/operator, simulator perangkat, API Tester, serta filter dan export CSV.
 - **Riwayat Log & Ekspor CSV**: Penyimpanan otomatis dengan *smart throttling* database (1 log/menit saat stabil, langsung catat saat bahaya/perubahan status) dan export `.csv` dari Mobile maupun Web.
 - **Autentikasi & OTA Update**: Login Operator/User (termasuk dukungan biometrik sidik jari) dan pembaruan APK otomatis melalui GitHub Releases.
 
@@ -43,21 +42,15 @@
 ```text
 Pharma/
 ├── assets/
+│   ├── fonts/                      # Font lokal Plus Jakarta Sans
 │   ├── images/                     # Denah ruang vaksin & aset gambar
-│   └── models/                     # Model 3D (.glb)
+│   └── models/                     # Model 3D (model_3d_v3.glb)
 ├── backend/
 │   ├── .env.example                # Contoh konfigurasi environment backend
 │   ├── dashboard.html              # Web Admin Panel & Live Dashboard
 │   └── main.py                     # REST API FastAPI & MQTT-MySQL bridge
 ├── docs/
 │   └── System Design & Flowchart/  # Diagram arsitektur, activity & flowchart (.drawio/.png)
-├── hardware/
-│   ├── physical/
-│   │   └── device1_physical.ino    # Firmware fisik ESP32-S3 Node 1 (DS18B20, DHT22, MQ-2, LDR)
-│   └── wokwi/
-│       ├── device1_sketch.ino      # Simulasi Wokwi Node 1
-│       ├── device2_sketch.ino      # Simulasi Wokwi Node 2 (PIR, Reed Switch, HC-SR04, UV-C)
-│       └── wokwi_diagram.json      # Skema rangkaian Wokwi Node 2
 ├── lib/                            # Source code aplikasi Flutter
 │   ├── models/                     # Model data sensor & payload
 │   ├── providers/                  # State management (MQTT + REST + thresholds + history)
@@ -66,6 +59,7 @@ Pharma/
 │   ├── views/                      # Layar dashboard, realtime, riwayat, 3D, pengaturan
 │   └── widgets/                    # Grafik, toast, shimmer, dekorasi UI
 ├── scripts/
+│   ├── generate_denah.py           # Generator aset denah ruang vaksin 2D
 │   └── simulator.py                # Simulator telemetri MQTT dua node
 ├── test/                           # Unit & widget tests Flutter
 └── pubspec.yaml                    # Manifest & dependensi Flutter
