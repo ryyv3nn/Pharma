@@ -457,7 +457,9 @@ class _MainNavigationState extends State<MainNavigation>
           if (_selectedIndex != index) {
             setState(() => _selectedIndex = index);
             _tabTransitionController.forward(from: 0.0);
-            if (index == 2) {
+            if (index == 0) {
+              Provider.of<SensorProvider>(context, listen: false).refreshUserRole();
+            } else if (index == 2) {
               final hp = Provider.of<HistoryProvider>(context, listen: false);
               if (hp.historyList.isEmpty || hp.errorMessage != null) {
                 hp.fetchHistory();

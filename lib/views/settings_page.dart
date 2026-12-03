@@ -126,20 +126,22 @@ class _SettingsPageState extends State<SettingsPage> {
         _isLoading = false;
       });
 
-      _apiService.fetchMyProfile().then((myProfile) {
-        if (mounted) {
-          final r = myProfile['role']?.toString().toLowerCase() ?? _userRole;
-          final serverName = (myProfile['full_name'] ?? myProfile['name'] ?? '').toString().trim();
-          final serverEmail = (myProfile['email'] ?? '').toString().trim();
-          setState(() {
-            if (serverName.isNotEmpty) _userName = serverName;
-            if (serverEmail.isNotEmpty) _userEmail = serverEmail;
-            _userRole = r;
-            _isOperator = r == 'operator' || r == 'admin';
-            _currentUserId = (myProfile['id'] as num?)?.toInt() ?? _currentUserId;
-            _authProvider = 'Database MySQL ($r)';
-          });
-        }
+      _apiService.fetchMyProfile().then((myProfile) async {
+        if (!mounted) return;
+        final r = myProfile['role']?.toString().trim().toLowerCase() ?? _userRole;
+        final serverName = (myProfile['full_name'] ?? myProfile['name'] ?? '').toString().trim();
+        final serverEmail = (myProfile['email'] ?? '').toString().trim();
+        await _storageService.saveUserRole(r);
+        if (!mounted) return;
+        context.read<SensorProvider>().syncRole(r);
+        setState(() {
+          if (serverName.isNotEmpty) _userName = serverName;
+          if (serverEmail.isNotEmpty) _userEmail = serverEmail;
+          _userRole = r;
+          _isOperator = r == 'operator' || r == 'admin';
+          _currentUserId = (myProfile['id'] as num?)?.toInt() ?? _currentUserId;
+          _authProvider = 'Database MySQL ($r)';
+        });
       }).catchError((_) {});
     } catch (_) {
       if (mounted) {

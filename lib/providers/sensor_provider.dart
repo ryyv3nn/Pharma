@@ -116,11 +116,37 @@ class SensorProvider extends ChangeNotifier {
     refreshUserRole();
   }
 
-  // Membaca peran (operator/penonton) dari penyimpanan. Hanya operator yang
-  // boleh menekan tombol aktuator; penonton tetap melihat nilai sensor.
+  // Sinkronkan peran langsung dari string role terbaru (dipakai setelah /me).
+  void syncRole(String role) {
+    final next = role.trim().toLowerCase() == 'operator' ||
+        role.trim().toLowerCase() == 'admin';
+    if (_isOperator != next) {
+      _isOperator = next;
+      notifyListeners();
+    }
+  }
+
+  // Membaca peran dari penyimpanan lokal, lalu menyegarkan dari server (/me)
+  // agar perubahan role user <-> operator langsung berlaku tanpa login ulang.
   Future<void> refreshUserRole() async {
-    _isOperator = await _storageService.isOperator();
-    notifyListeners();
+    final localOp = await _storageService.isOperator();
+    if (_isOperator != localOp) {
+      _isOperator = localOp;
+      notifyListeners();
+    }
+
+    final token = await _storageService.getAuthToken();
+    if (token == null) return;
+    try {
+      final profile = await _apiService.fetchMyProfile();
+      final serverRole = profile['role']?.toString().trim().toLowerCase();
+      if (serverRole != null && serverRole.isNotEmpty) {
+        await _storageService.saveUserRole(serverRole);
+        syncRole(serverRole);
+      }
+    } catch (_) {
+      // Offline / timeout: pertahankan role lokal terakhir
+    }
   }
 
   // Mengganti node yang ditampilkan dashboard. Data kedua node tetap
