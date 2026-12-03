@@ -93,6 +93,7 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'PlusJakartaSans',
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.pharmaNavy,
         primary: AppColors.pharmaNavy,
