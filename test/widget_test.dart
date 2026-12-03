@@ -7,7 +7,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smart_greenhouse_pbl/main.dart';
+import 'package:pharma_medic/main.dart';
 
 void main() {
   testWidgets('App starts at SplashPage', (WidgetTester tester) async {
