@@ -1,5 +1,6 @@
 // history_provider.dart - Riwayat telemetri
 // Muat log (maks 20), status loading/error, ekspor CSV.
+import 'dart:async';
 import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,8 @@ class HistoryProvider extends ChangeNotifier {
   List<SensorModel> _allHistory = [];
   List<SensorModel> _historyList = [];
   bool _isLoading = false;
+  bool _isSilentFetching = false;
+  Timer? _autoRefreshTimer;
   String? _errorMessage;
 
   List<SensorModel> get historyList => _historyList;
@@ -34,39 +37,85 @@ class HistoryProvider extends ChangeNotifier {
     fetchHistory();
   }
 
-// Mengambil log dari backend dan mengubah state loading/error.
-// Mengambil ulang log dari backend.
-Future<void> fetchHistory() async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  // Auto-refresh senyap tiap 6 detik tanpa memicu shimmer/kedip.
+  void startAutoRefresh() {
+    _autoRefreshTimer ??= Timer.periodic(const Duration(seconds: 6), (_) {
+      fetchHistory(silent: true);
+    });
+  }
+
+  void stopAutoRefresh() {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = null;
+  }
+
+  @override
+  void dispose() {
+    stopAutoRefresh();
+    super.dispose();
+  }
+
+  bool _isSameHistory(List<SensorModel> a, List<SensorModel> b) {
+    if (a.length != b.length) return false;
+    if (a.isEmpty) return true;
+    final fa = a.first;
+    final fb = b.first;
+    final la = a.last;
+    final lb = b.last;
+    return fa.waktu == fb.waktu &&
+        fa.deviceId == fb.deviceId &&
+        fa.suhu == fb.suhu &&
+        fa.status == fb.status &&
+        la.waktu == lb.waktu;
+  }
+
+  // Mengambil ulang log dari backend. Mode silent tidak memunculkan skeleton
+  // dan hanya memicu rebuild bila ada catatan baru.
+  Future<void> fetchHistory({bool silent = false}) async {
+    if (silent) {
+      if (_isLoading || _isSilentFetching) return;
+      _isSilentFetching = true;
+    } else {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     final stopwatch = Stopwatch()..start();
     try {
       final result = await _apiService.fetchSensorHistory(limit: 100);
+      final nextList = result.length > 20 ? result.take(20).toList() : result;
+      final changed = !_isSameHistory(_historyList, nextList);
       _allHistory = result;
-      // Batasi maksimal 20 log terbaru agar tampilan mobile tetap ringkas & cepat
-      _historyList = result.length > 20 ? result.take(20).toList() : result;
+      _historyList = nextList;
       _errorMessage = null;
+      if (silent && changed) {
+        notifyListeners();
+      }
     } catch (e) {
-      // Pesan error diterjemahkan ke bahasa manusia; pengguna tidak perlu melihat
-      // detail exception.
-      if (e is FormatException) {
-        _errorMessage = 'Data riwayat tidak dapat dibaca. Coba muat ulang.';
-      } else if (e.toString().contains('Sesi berakhir') || e.toString().contains('401')) {
-        _errorMessage = 'Sesi login telah berakhir. Silakan login kembali.';
-      } else if (e.toString().contains('Timeout') || e.toString().contains('waktu') || e.toString().contains('Waktu')) {
-        _errorMessage = 'Waktu permintaan habis. Server merespons lambat.';
-      } else {
-        _errorMessage = 'Gagal terhubung ke server. Periksa koneksi ke host.';
+      if (!silent || _historyList.isEmpty) {
+        if (e is FormatException) {
+          _errorMessage = 'Data riwayat tidak dapat dibaca. Coba muat ulang.';
+        } else if (e.toString().contains('Sesi berakhir') || e.toString().contains('401')) {
+          _errorMessage = 'Sesi login telah berakhir. Silakan login kembali.';
+        } else if (e.toString().contains('Timeout') || e.toString().contains('waktu') || e.toString().contains('Waktu')) {
+          _errorMessage = 'Waktu permintaan habis. Server merespons lambat.';
+        } else {
+          _errorMessage = 'Gagal terhubung ke server. Periksa koneksi ke host.';
+        }
+        if (silent) notifyListeners();
       }
     } finally {
-      final elapsed = stopwatch.elapsedMilliseconds;
-      if (elapsed < 400) {
-        await Future.delayed(Duration(milliseconds: 400 - elapsed));
+      if (silent) {
+        _isSilentFetching = false;
+      } else {
+        final elapsed = stopwatch.elapsedMilliseconds;
+        if (elapsed < 400) {
+          await Future.delayed(Duration(milliseconds: 400 - elapsed));
+        }
+        _isLoading = false;
+        notifyListeners();
       }
-      _isLoading = false;
-      notifyListeners();
     }
   }
 

@@ -14,6 +14,7 @@ import 'storage_service.dart';
 class MqttService {
   MqttClient? _client;
   Function(SensorModel)? onDataReceived;
+  Function(Map<String, double>)? onThresholdsReceived;
   Function(bool)? onConnectionChanged;
   final StorageService _storageService = StorageService();
   final ApiService _apiService = ApiService();
@@ -124,6 +125,7 @@ class MqttService {
         _client!.subscribe('pharma/device2/sensor', MqttQos.atMostOnce);
         _client!.subscribe('vaksin/dev1/sensor', MqttQos.atMostOnce);
         _client!.subscribe('vaksin/dev2/sensor', MqttQos.atMostOnce);
+        _client!.subscribe('pharma/config/thresholds', MqttQos.atMostOnce);
 
         _client!.updates?.listen((List<MqttReceivedMessage<MqttMessage>> messages) {
           final recMess = messages[0].payload as MqttPublishMessage;
@@ -131,6 +133,23 @@ class MqttService {
           final payload = MqttPublishPayload.bytesToStringAsString(recMess.payload.message);
           try {
             final jsonMap = jsonDecode(payload) as Map<String, dynamic>;
+            if (topic == 'pharma/config/thresholds') {
+              final tMin = (jsonMap['temp_min'] as num?)?.toDouble();
+              final tMax = (jsonMap['temp_max'] as num?)?.toDouble();
+              final hMin = (jsonMap['hum_min'] as num?)?.toDouble();
+              final hMax = (jsonMap['hum_max'] as num?)?.toDouble();
+              final gMax = (jsonMap['gas_max'] as num?)?.toDouble();
+              if (tMin != null && tMax != null && hMin != null && hMax != null && gMax != null) {
+                onThresholdsReceived?.call({
+                  'tempMin': tMin,
+                  'tempMax': tMax,
+                  'humidityMin': hMin,
+                  'humidityMax': hMax,
+                  'gasMax': gMax,
+                });
+              }
+              return;
+            }
             // device_id ditentukan dari nama topik lebih dulu, lalu dari field payload.
             // Payload lama tidak selalu menyertakan device_id, sehingga topik menjadi
             // sumber kebenaran.

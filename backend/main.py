@@ -254,6 +254,14 @@ def record_fail(key: str):
     _FAILS[key] = (cnt, time.time() + LOCK_SECONDS)
 
 
+_THRESHOLDS = {
+    "temp_min": 2.0,
+    "temp_max": 8.0,
+    "hum_min": 35.0,
+    "hum_max": 60.0,
+    "gas_max": 50.0,
+}
+
 # Membuat tabel yang dibutuhkan bila belum ada. Dijalankan saat startup;
 # kegagalan dicetak, tidak menghentikan layanan, supaya pesan error tetap
 # bisa dibaca dari log.
@@ -286,10 +294,35 @@ def init_db():
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS thresholds (
+                id INT PRIMARY KEY,
+                temp_min FLOAT NOT NULL DEFAULT 2.0,
+                temp_max FLOAT NOT NULL DEFAULT 8.0,
+                hum_min FLOAT NOT NULL DEFAULT 35.0,
+                hum_max FLOAT NOT NULL DEFAULT 60.0,
+                gas_max FLOAT NOT NULL DEFAULT 50.0,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            INSERT IGNORE INTO thresholds (id, temp_min, temp_max, hum_min, hum_max, gas_max)
+            VALUES (1, 2.0, 8.0, 35.0, 60.0, 50.0)
+        """)
         conn.commit()
+        cursor.execute("SELECT temp_min, temp_max, hum_min, hum_max, gas_max FROM thresholds WHERE id = 1")
+        row = cursor.fetchone()
+        if row:
+            _THRESHOLDS.update({
+                "temp_min": float(row[0]),
+                "temp_max": float(row[1]),
+                "hum_min": float(row[2]),
+                "hum_max": float(row[3]),
+                "gas_max": float(row[4]),
+            })
         cursor.close()
         conn.close()
-        print("[INIT DB] Database & Users schema verified")
+        print("[INIT DB] Database, Users & Thresholds schema verified")
     except Exception as e:
         print(f"[INIT DB ERROR] {e}")
 
@@ -307,6 +340,13 @@ class ChangePasswordRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     full_name: str
     email: str
+
+class ThresholdRequest(BaseModel):
+    temp_min: float
+    temp_max: float
+    hum_min: float
+    hum_max: float
+    gas_max: float
 
 class RegisterRequest(BaseModel):
     username: str
@@ -487,11 +527,18 @@ def process_and_save_sensor_data(data: dict, force_save: bool = False):
         kadar_gas = float(d1_live.get("kadar_gas") or 0.0)
         cahaya = float(d1_live.get("cahaya") or 0.0)
 
-    if kadar_gas > 50 or status_pintu == 1 or cahaya > 600:
+    if kadar_gas > _THRESHOLDS["gas_max"] or status_pintu == 1 or cahaya > 600:
         status = "Bahaya"
     elif device_id == "device_2" and not d1_live:
         status = "Peringatan" if deteksi_gerak == 1 else "Aman"
-    elif suhu < 2.0 or suhu > 8.0 or kelembapan < 35.0 or kelembapan > 60.0 or cahaya > 300 or deteksi_gerak == 1:
+    elif (
+        suhu < _THRESHOLDS["temp_min"]
+        or suhu > _THRESHOLDS["temp_max"]
+        or kelembapan < _THRESHOLDS["hum_min"]
+        or kelembapan > _THRESHOLDS["hum_max"]
+        or cahaya > 300
+        or deteksi_gerak == 1
+    ):
         status = "Peringatan"
     else:
         status = "Aman"
@@ -577,6 +624,10 @@ def on_mqtt_connect(client, userdata, flags, rc, properties=None):
     client.subscribe("greenhouse/sensor")
     client.subscribe("pharma/+/sensor")
     client.subscribe("vaksin/+/sensor")
+    try:
+        client.publish("pharma/config/thresholds", json.dumps(_THRESHOLDS), retain=True)
+    except Exception:
+        pass
 
 # Payload JSON apa pun langsung diproses. Pesan rusak dicatat dan dilewati;
 # satu paket cacat tidak boleh menghentikan listener.
@@ -590,12 +641,12 @@ def on_mqtt_message(client, userdata, msg):
 
 # Mengirim perintah ke broker. Return False bila broker belum terhubung,
 # sehingga endpoint kontrol bisa melaporkan kegagalan yang sebenarnya.
-def publish_mqtt(topic: str, message: str) -> bool:
+def publish_mqtt(topic: str, message: str, retain: bool = False) -> bool:
     global mqtt_client_global
     if mqtt_client_global:
         try:
-            mqtt_client_global.publish(topic, message)
-            print(f"[MQTT PUB] {topic}: {message}")
+            mqtt_client_global.publish(topic, message, retain=retain)
+            print(f"[MQTT PUB] {topic} (retain={retain}): {message}")
             return True
         except Exception as e:
             print(f"[MQTT PUB ERROR] {e}")
@@ -1149,3 +1200,68 @@ def update_profile(req: UpdateProfileRequest, user: dict = Depends(require_user)
     cursor.close()
     conn.close()
     return {"success": True, "message": "Profil berhasil diperbarui"}
+
+@app.get("/thresholds", tags=["Sistem"], summary="Ambil Ambang Batas Sensor")
+def get_thresholds(_user: Optional[dict] = Depends(optional_user)):
+    """Mengembalikan ambang batas ruangan yang tersinkronisasi untuk semua klien."""
+    try:
+        conn = get_db()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT temp_min, temp_max, hum_min, hum_max, gas_max FROM thresholds WHERE id = 1")
+        row = cursor.fetchone()
+        cursor.close()
+        conn.close()
+        if row:
+            _THRESHOLDS.update({
+                "temp_min": float(row["temp_min"]),
+                "temp_max": float(row["temp_max"]),
+                "hum_min": float(row["hum_min"]),
+                "hum_max": float(row["hum_max"]),
+                "gas_max": float(row["gas_max"]),
+            })
+    except Exception:
+        pass
+    return _THRESHOLDS
+
+@app.put("/thresholds", tags=["Sistem"], summary="Perbarui Ambang Batas Sensor")
+def update_thresholds(req: ThresholdRequest, _user: dict = Depends(require_user)):
+    """Menyimpan ambang batas ke MySQL dan broadcast retained MQTT ke semua HP & ESP32."""
+    if req.temp_min >= req.temp_max:
+        raise HTTPException(status_code=400, detail="Suhu minimum harus lebih kecil dari suhu maksimum")
+    if req.hum_min >= req.hum_max:
+        raise HTTPException(status_code=400, detail="Kelembapan minimum harus lebih kecil dari maksimum")
+    if req.gas_max <= 0:
+        raise HTTPException(status_code=400, detail="Batas gas harus lebih besar dari 0")
+
+    updated = {
+        "temp_min": round(float(req.temp_min), 1),
+        "temp_max": round(float(req.temp_max), 1),
+        "hum_min": round(float(req.hum_min), 1),
+        "hum_max": round(float(req.hum_max), 1),
+        "gas_max": round(float(req.gas_max), 1),
+    }
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT INTO thresholds (id, temp_min, temp_max, hum_min, hum_max, gas_max)
+            VALUES (1, %s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                temp_min = VALUES(temp_min),
+                temp_max = VALUES(temp_max),
+                hum_min = VALUES(hum_min),
+                hum_max = VALUES(hum_max),
+                gas_max = VALUES(gas_max)
+            """,
+            (updated["temp_min"], updated["temp_max"], updated["hum_min"], updated["hum_max"], updated["gas_max"]),
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gagal menyimpan threshold: {e}")
+
+    _THRESHOLDS.update(updated)
+    publish_mqtt("pharma/config/thresholds", json.dumps(updated), retain=True)
+    return {"success": True, "thresholds": updated}

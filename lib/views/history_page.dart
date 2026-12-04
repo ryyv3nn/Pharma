@@ -21,17 +21,29 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
+  HistoryProvider? _historyProvider;
+
   @override
-  // Memuat log saat halaman pertama dibuka. Bila provider sudah punya data,
-  // request tidak diulang agar perpindahan tab terasa instan.
+  // Memuat log saat halaman pertama dibuka dan mengaktifkan auto-refresh senyap.
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final provider = Provider.of<HistoryProvider>(context, listen: false);
+      _historyProvider = provider;
       if (provider.historyList.isEmpty || provider.errorMessage != null) {
         provider.fetchHistory();
+      } else {
+        provider.fetchHistory(silent: true);
       }
+      provider.startAutoRefresh();
     });
+  }
+
+  @override
+  void dispose() {
+    _historyProvider?.stopAutoRefresh();
+    super.dispose();
   }
 
   @override

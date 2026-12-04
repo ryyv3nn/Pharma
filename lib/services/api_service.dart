@@ -572,4 +572,69 @@ class ApiService {
       throw Exception('Gagal menghubungi server: $e');
     }
   }
+
+  // GET /thresholds — ambil ambang batas tersinkronisasi dari server.
+  Future<Map<String, double>?> fetchThresholds() async {
+    try {
+      final token = await _storageService.getAuthToken();
+      final response = await _requestWithFallback((host) {
+        final url = buildUrl(host, '/thresholds');
+        return http
+            .get(
+              url,
+              headers: {
+                if (token != null) 'Authorization': 'Bearer $token',
+              },
+            )
+            .timeout(const Duration(seconds: 6));
+      });
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return {
+          'tempMin': (data['temp_min'] as num).toDouble(),
+          'tempMax': (data['temp_max'] as num).toDouble(),
+          'humidityMin': (data['hum_min'] as num).toDouble(),
+          'humidityMax': (data['hum_max'] as num).toDouble(),
+          'gasMax': (data['gas_max'] as num).toDouble(),
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // PUT /thresholds — simpan ambang batas ke server & broadcast MQTT retained ke semua HP/ESP32.
+  Future<bool> saveThresholdsToServer({
+    required double tempMin,
+    required double tempMax,
+    required double humidityMin,
+    required double humidityMax,
+    required double gasMax,
+  }) async {
+    try {
+      final token = await _storageService.getAuthToken();
+      if (token == null) return false;
+      final response = await _requestWithFallback((host) {
+        final url = buildUrl(host, '/thresholds');
+        return http
+            .put(
+              url,
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+              body: jsonEncode({
+                'temp_min': tempMin,
+                'temp_max': tempMax,
+                'hum_min': humidityMin,
+                'hum_max': humidityMax,
+                'gas_max': gasMax,
+              }),
+            )
+            .timeout(const Duration(seconds: 8));
+      });
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 }

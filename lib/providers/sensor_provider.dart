@@ -247,8 +247,8 @@ class SensorProvider extends ChangeNotifier {
     return true;
   }
 
-  // Memuat ambang batas tersimpan; nilai default dari StorageService dipakai
-  // bila pengguna belum pernah mengubahnya.
+  // Memuat ambang batas lokal lebih dulu, lalu menyinkronkan dari server
+  // agar semua HP selalu memakai konfigurasi terbaru yang sama.
   Future<void> _initThresholds() async {
     final thresholds = await _storageService.getThresholds();
     _tempMin = thresholds['tempMin'] ?? StorageService.defaultTempMin;
@@ -256,6 +256,38 @@ class SensorProvider extends ChangeNotifier {
     _humidityMin = thresholds['humidityMin'] ?? StorageService.defaultHumidityMin;
     _humidityMax = thresholds['humidityMax'] ?? StorageService.defaultHumidityMax;
     _gasMax = thresholds['gasMax'] ?? StorageService.defaultGasMax;
+
+    final remote = await _apiService.fetchThresholds();
+    if (remote != null) {
+      await _applySyncedThresholds(remote);
+    }
+  }
+
+  Future<void> _applySyncedThresholds(Map<String, double> t) async {
+    final nextTempMin = t['tempMin'] ?? _tempMin;
+    final nextTempMax = t['tempMax'] ?? _tempMax;
+    final nextHumMin = t['humidityMin'] ?? _humidityMin;
+    final nextHumMax = t['humidityMax'] ?? _humidityMax;
+    final nextGasMax = t['gasMax'] ?? _gasMax;
+    final changed = nextTempMin != _tempMin ||
+        nextTempMax != _tempMax ||
+        nextHumMin != _humidityMin ||
+        nextHumMax != _humidityMax ||
+        nextGasMax != _gasMax;
+    if (!changed) return;
+    _tempMin = nextTempMin;
+    _tempMax = nextTempMax;
+    _humidityMin = nextHumMin;
+    _humidityMax = nextHumMax;
+    _gasMax = nextGasMax;
+    await _storageService.saveThresholds(
+      tempMin: _tempMin,
+      tempMax: _tempMax,
+      humidityMin: _humidityMin,
+      humidityMax: _humidityMax,
+      gasMax: _gasMax,
+    );
+    notifyListeners();
   }
 
   // Mengisi data awal dari REST agar dashboard langsung berisi angka terakhir
@@ -321,6 +353,9 @@ class SensorProvider extends ChangeNotifier {
       }
     });
     
+    _mqttService.onThresholdsReceived = (remoteThresholds) {
+      _applySyncedThresholds(remoteThresholds);
+    };
     _mqttService.onDataReceived = (data) {
       if (data.deviceId == 'device_2') {
         // Node 2 di ruangan yang sama: selalu pakai iklim terbaru dari Node 1.
@@ -506,6 +541,13 @@ class SensorProvider extends ChangeNotifier {
     _humidityMax = humidityMax;
     _gasMax = gasMax;
     notifyListeners();
+    await _apiService.saveThresholdsToServer(
+      tempMin: tempMin,
+      tempMax: tempMax,
+      humidityMin: humidityMin,
+      humidityMax: humidityMax,
+      gasMax: gasMax,
+    );
   }
 
   // Mengosongkan daftar notifikasi pengguna.
