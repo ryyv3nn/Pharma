@@ -22,6 +22,9 @@ class ApiService {
   // probe. Diinvalidasi saat request gagal (lihat catch di fetchSensorHistory).
   static String? _cachedActiveHost;
 
+  static const String _primaryDomain = 'api.pharma.web.id';
+  static const String _fallbackVpsIp = '172.197.249.136';
+
   // Memaksa probe ulang pada request berikutnya. Dipakai setelah kegagalan
   // jaringan atau saat pengguna mengganti alamat server di Pengaturan.
   static void invalidateHostCache() {
@@ -43,18 +46,28 @@ class ApiService {
     return Uri.parse('http://$cleanIp:8001$path');
   }
 
-  // Mengembalikan host yang paling mungkin hidup.
+  // Mengembalikan host yang paling mungkin hidup:
+  // Prioritas domain dulu (api.pharma.web.id); jika gagal/DNS down, otomatis
+  // fallback ke IP VPS (172.197.249.136) tanpa menimpa preferensi domain user.
   Future<String> resolveReachableIp() async {
     if (_cachedActiveHost != null) return _cachedActiveHost!;
 
-    final savedIp = await _storageService.getServerIp();
-
-    // Fast check: if savedIp is valid and responds within 800ms, use immediately
-    if (savedIp.isNotEmpty &&
+    final savedIp = (await _storageService.getServerIp()).trim();
+    final isCustomHost = savedIp.isNotEmpty &&
+        savedIp != _primaryDomain &&
+        savedIp != _fallbackVpsIp &&
         savedIp != '192.168.1.100' &&
-        savedIp != '192.168.33.10') {
+        savedIp != '192.168.33.10';
+
+    final orderedChecks = <String>[
+      if (isCustomHost) savedIp,
+      _primaryDomain,
+      _fallbackVpsIp,
+    ];
+
+    for (final host in orderedChecks) {
       final probeResult = await _probeIp(
-        savedIp,
+        host,
         const Duration(milliseconds: 2500),
       );
       if (probeResult != null) {
@@ -74,14 +87,11 @@ class ApiService {
       completer.complete(found);
       if (found != null) {
         _cachedActiveHost = found;
-        if (found != savedIp) {
-          await _storageService.saveServerIp(found);
-        }
       }
-      return found ?? savedIp;
+      return found ?? _fallbackVpsIp;
     } catch (_) {
       completer.complete(null);
-      return savedIp;
+      return _fallbackVpsIp;
     } finally {
       _ongoingDiscovery = null;
     }
@@ -126,7 +136,8 @@ class ApiService {
   // ponsel tidak membuka terlalu banyak koneksi sekaligus.
   Future<String?> _discoverIp(String savedIp) async {
     final fastCandidates = <String>{
-      'api.pharma.web.id',
+      _primaryDomain,
+      _fallbackVpsIp,
       if (savedIp.isNotEmpty && savedIp != '192.168.1.100') savedIp,
       '192.168.253.238',
       '192.168.1.25',
@@ -155,14 +166,29 @@ class ApiService {
     return null;
   }
 
+  // Menjalankan request ke host aktif; jika gagal jaringan/timeout saat memakai
+  // domain, otomatis coba ulang 1x langsung ke IP VPS (172.197.249.136).
+  Future<http.Response> _requestWithFallback(
+    Future<http.Response> Function(String host) send,
+  ) async {
+    final host = await resolveReachableIp();
+    try {
+      return await send(host);
+    } catch (e) {
+      invalidateHostCache();
+      if (host != _fallbackVpsIp) {
+        final res = await send(_fallbackVpsIp);
+        _cachedActiveHost = _fallbackVpsIp;
+        return res;
+      }
+      rethrow;
+    }
+  }
+
   // GET /sensor — butuh token.
   // Ambil log terbaru (default 200 agar kedua node tetap terwakili); 401 -> ke login.
   Future<List<SensorModel>> fetchSensorHistory({int limit = 200}) async {
-    final ip = await resolveReachableIp();
     final safeLimit = limit.clamp(1, 500);
-    final url = buildUrl(ip, '/sensor').replace(
-      queryParameters: {'limit': safeLimit.toString()},
-    );
 
     try {
       final token = await _storageService.getAuthToken();
@@ -171,9 +197,14 @@ class ApiService {
         throw Exception('Sesi berakhir, silakan login ulang');
       }
 
-      final response = await http
-          .get(url, headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 12));
+      final response = await _requestWithFallback((host) {
+        final url = buildUrl(host, '/sensor').replace(
+          queryParameters: {'limit': safeLimit.toString()},
+        );
+        return http
+            .get(url, headers: {'Authorization': 'Bearer $token'})
+            .timeout(const Duration(seconds: 8));
+      });
 
       if (response.statusCode == 401) {
         await _storageService.invalidateSession();
@@ -209,21 +240,20 @@ class ApiService {
   // POST /login — publik.
   // Kirim {username, password}; simpan token + peran dari respons.
   Future<Map<String, dynamic>> login(String username, String password) async {
-    final ip = await resolveReachableIp();
-    final url = buildUrl(ip, '/login');
-
     try {
-      // Eksekusi HTTP POST request
-      final response = await http
-          .post(
-            url,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'username': username.trim(),
-              'password': password,
-            }),
-          )
-          .timeout(const Duration(seconds: 12));
+      final response = await _requestWithFallback((host) {
+        final url = buildUrl(host, '/login');
+        return http
+            .post(
+              url,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'username': username.trim(),
+                'password': password,
+              }),
+            )
+            .timeout(const Duration(seconds: 8));
+      });
 
       // Decode respons JSON dari server
       final data = jsonDecode(response.body) as Map<String, dynamic>;

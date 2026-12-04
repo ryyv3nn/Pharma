@@ -54,8 +54,7 @@ class MqttService {
 
     final savedHost = _cleanHost(await _storageService.getServerIp());
     final candidates = <String>{
-      if (savedHost.isNotEmpty) savedHost,
-      'mqtt.pharma.web.id',
+      if (savedHost.isNotEmpty && savedHost != '172.197.249.136') savedHost,
       'api.pharma.web.id',
       '172.197.249.136',
     }.where((ip) => ip.isNotEmpty && ip != '192.168.1.100').toList();
