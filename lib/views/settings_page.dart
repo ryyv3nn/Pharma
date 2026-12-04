@@ -2477,7 +2477,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildSettingRow(
                 icon: Icons.dns_rounded,
                 title: 'Server Jaringan',
-                description: 'Host: ${_ipController.text}',
+                description: null,
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
                 onTap: _showNetworkConfigModal,
                 showDivider: true,
@@ -2485,7 +2485,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildSettingRow(
                 icon: Icons.tune_rounded,
                 title: 'Batas Ambang Sensor',
-                description: '${_tempMin.toStringAsFixed(0)}–${_tempMax.toStringAsFixed(0)}°C • <${_gasMax.toStringAsFixed(0)} PPM',
+                description: null,
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 22),
                 onTap: _showThresholdsModal,
                 showDivider: true,
@@ -2493,7 +2493,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildSettingRow(
                 icon: Icons.hub_rounded,
                 title: 'Layanan Telemetri',
-                description: 'MQTT & REST API',
+                description: null,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

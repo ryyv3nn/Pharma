@@ -658,11 +658,13 @@ class _Model3dPageState extends State<Model3dPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            _buildBentoSpecCard(
-              icon: Icons.lock_outline_rounded,
-              title: 'Pintu & Stok Obat',
-              value: 'Reed Switch & HC-SR04',
-              isCentered: true,
+            Center(
+              child: _buildBentoSpecCard(
+                icon: Icons.lock_outline_rounded,
+                title: 'Pintu & Stok Obat',
+                value: 'Reed Switch & HC-SR04',
+                isCentered: true,
+              ),
             ),
           ],
         );
@@ -790,6 +792,7 @@ class _Model3dPageState extends State<Model3dPage> {
         ],
       ),
       child: Row(
+        mainAxisSize: isCentered ? MainAxisSize.min : MainAxisSize.max,
         mainAxisAlignment:
             isCentered ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
