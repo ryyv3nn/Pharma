@@ -407,33 +407,33 @@ class _MainNavigationState extends State<MainNavigation>
         color: AppColors.background,
         child: SafeArea(
           top: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              10,
-            ),
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border.all(color: AppColors.containerLow, width: 1.0),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x140E555A),
-                  blurRadius: 16,
-                  offset: Offset(0, 4),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: _NotchedNavBar(
+              selectedIndex: _selectedIndex,
+              items: const [
+                _NavItemData(
+                  unselectedIcon: Icons.sensors_outlined,
+                  selectedIcon: Icons.sensors_rounded,
+                  label: 'Realtime',
+                ),
+                _NavItemData(
+                  unselectedIcon: Icons.view_in_ar_outlined,
+                  selectedIcon: Icons.view_in_ar_rounded,
+                  label: 'Model 3D',
+                ),
+                _NavItemData(
+                  unselectedIcon: Icons.show_chart_rounded,
+                  selectedIcon: Icons.show_chart_rounded,
+                  label: 'Riwayat',
+                ),
+                _NavItemData(
+                  unselectedIcon: Icons.settings_outlined,
+                  selectedIcon: Icons.settings_rounded,
+                  label: 'Pengaturan',
                 ),
               ],
-            ),
-            child: Row(
-              children: [
-                _buildModernNavItem(0, Icons.sensors_outlined, Icons.sensors_rounded, 'Realtime'),
-                _buildModernNavItem(1, Icons.view_in_ar_outlined, Icons.view_in_ar_rounded, 'Model 3D'),
-                _buildModernNavItem(2, Icons.show_chart_rounded, Icons.show_chart_rounded, 'Riwayat'),
-                _buildModernNavItem(3, Icons.settings_outlined, Icons.settings_rounded, 'Pengaturan'),
-              ],
+              onTap: _onNavTap,
             ),
           ),
         ),
@@ -442,68 +442,307 @@ class _MainNavigationState extends State<MainNavigation>
   );
 }
 
-  // Item navigasi bawah. Ikon dan label berubah warna saat aktif; area
-  // sentuh diperluas agar mudah ditekan dengan satu tangan.
-  Widget _buildModernNavItem(
-    int index,
-    IconData unselectedIcon,
-    IconData selectedIcon,
-    String label,
-  ) {
-    final isSelected = _selectedIndex == index;
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          if (_selectedIndex != index) {
-            setState(() => _selectedIndex = index);
-            _tabTransitionController.forward(from: 0.0);
-            if (index == 0) {
-              Provider.of<SensorProvider>(context, listen: false).refreshUserRole();
-            } else if (index == 2) {
-              final hp = Provider.of<HistoryProvider>(context, listen: false);
-              if (hp.historyList.isEmpty || hp.errorMessage != null) {
-                hp.fetchHistory();
-              }
-            }
-          }
+  void _onNavTap(int index) {
+    if (_selectedIndex != index) {
+      setState(() => _selectedIndex = index);
+      _tabTransitionController.forward(from: 0.0);
+      if (index == 0) {
+        Provider.of<SensorProvider>(context, listen: false).refreshUserRole();
+      } else if (index == 2) {
+        final hp = Provider.of<HistoryProvider>(context, listen: false);
+        if (hp.historyList.isEmpty || hp.errorMessage != null) {
+          hp.fetchHistory();
+        }
+      }
+    }
+  }
+}
+
+class _NavItemData {
+  final IconData unselectedIcon;
+  final IconData selectedIcon;
+  final String label;
+
+  const _NavItemData({
+    required this.unselectedIcon,
+    required this.selectedIcon,
+    required this.label,
+  });
+}
+
+// Bilah navigasi bawah dengan lekukan cekung (concave notch) dan lingkaran
+// ikon timbul yang meluncur mulus mengikuti tab aktif.
+class _NotchedNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final List<_NavItemData> items;
+  final ValueChanged<int> onTap;
+
+  const _NotchedNavBar({
+    required this.selectedIndex,
+    required this.items,
+    required this.onTap,
+  });
+
+  static const double _totalHeight = 82.0;
+  static const double _barTop = 20.0;
+  static const double _circleRadius = 21.0;
+  static const double _circleCenterY = 22.0;
+  static const double _notchGap = 5.5;
+  static const double _cornerRadius = 16.0;
+  static const double _innerPad = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _totalHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final usableWidth = width - (_innerPad * 2);
+          final slotWidth = usableWidth / items.length;
+
+          return TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: selectedIndex.toDouble()),
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            builder: (context, animatedIndex, _) {
+              final notchX = _innerPad + (animatedIndex + 0.5) * slotWidth;
+              final activeItem = items[selectedIndex];
+
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Lapisan bilah putih dengan lekukan cekung presisi + bayangan lembut
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _NotchedNavBarPainter(
+                        notchX: notchX,
+                        barTop: _barTop,
+                        notchRadius: _circleRadius + _notchGap,
+                        circleCenterY: _circleCenterY,
+                        cornerRadius: _cornerRadius,
+                      ),
+                    ),
+                  ),
+
+                  // Lingkaran putih timbul berisi ikon duotone aktif
+                  Positioned(
+                    left: notchX - _circleRadius,
+                    top: _circleCenterY - _circleRadius,
+                    width: _circleRadius * 2,
+                    height: _circleRadius * 2,
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.cardWhite,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.containerHigh.withAlpha(170),
+                            width: 1.0,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x260E555A),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.pharmaNavy.withAlpha(22),
+                              shape: BoxShape.circle,
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              transitionBuilder: (child, anim) => ScaleTransition(
+                                scale: CurvedAnimation(
+                                  parent: anim,
+                                  curve: Curves.easeOutBack,
+                                ),
+                                child: FadeTransition(opacity: anim, child: child),
+                              ),
+                              child: Icon(
+                                activeItem.selectedIcon,
+                                key: ValueKey(selectedIndex),
+                                size: 21,
+                                color: AppColors.pharmaNavy,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Area sentuh & label sejajar untuk seluruh tab
+                  Positioned(
+                    left: _innerPad,
+                    right: _innerPad,
+                    top: 0,
+                    bottom: 0,
+                    child: Row(
+                      children: List.generate(items.length, (index) {
+                        final item = items[index];
+                        final isSelected = index == selectedIndex;
+                        return Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onTap(index),
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: _barTop + 8,
+                                bottom: 10,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  AnimatedOpacity(
+                                    opacity: isSelected ? 0.0 : 1.0,
+                                    duration: const Duration(milliseconds: 160),
+                                    child: AnimatedScale(
+                                      scale: isSelected ? 0.6 : 1.0,
+                                      duration: const Duration(milliseconds: 180),
+                                      child: Icon(
+                                        item.unselectedIcon,
+                                        size: 21,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 200),
+                                    style: TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontSize: 10.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: isSelected
+                                          ? AppColors.textDark
+                                          : AppColors.textMuted,
+                                    ),
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
         },
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.pharmaNavy : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedScale(
-                scale: isSelected ? 1.05 : 0.95,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  isSelected ? selectedIcon : unselectedIcon,
-                  size: 20,
-                  color: isSelected ? Colors.white : AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.textMuted,
-                ),
-                child: Text(label),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
+}
+
+class _NotchedNavBarPainter extends CustomPainter {
+  final double notchX;
+  final double barTop;
+  final double notchRadius;
+  final double circleCenterY;
+  final double cornerRadius;
+
+  const _NotchedNavBarPainter({
+    required this.notchX,
+    required this.barTop,
+    required this.notchRadius,
+    required this.circleCenterY,
+    required this.cornerRadius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final r = cornerRadius;
+
+    // Geometri tangen C1 tepat antara tepi atas datar dan busur cekung konsentris
+    final d0 = barTop - circleCenterY;
+    final maxDx = math.min(notchX - r, (w - r) - notchX);
+    final denom = 2.0 * (notchRadius - d0);
+    final maxFillet = denom > 0
+        ? (maxDx * maxDx - (notchRadius * notchRadius - d0 * d0)) / denom
+        : 8.0;
+    final fillet = maxFillet.clamp(2.0, 9.0);
+
+    final dy = (barTop + fillet) - circleCenterY;
+    final sumR = notchRadius + fillet;
+    final dx = math.sqrt(math.max(0.0, sumR * sumR - dy * dy));
+    final alpha = math.atan2(dy, dx);
+
+    final leftFilletCenter = Offset(notchX - dx, barTop + fillet);
+    final rightFilletCenter = Offset(notchX + dx, barTop + fillet);
+    final notchCenter = Offset(notchX, circleCenterY);
+
+    final path = Path()
+      ..moveTo(r, barTop)
+      ..lineTo(leftFilletCenter.dx, barTop)
+      // Fillet masuk kiri (searah jarum jam dari atas menuju lengkung cekung)
+      ..arcTo(
+        Rect.fromCircle(center: leftFilletCenter, radius: fillet),
+        -math.pi / 2,
+        math.pi / 2 - alpha,
+        false,
+      )
+      // Busur cekung konsentris mengelilingi lingkaran aktif (berlawanan jarum jam)
+      ..arcTo(
+        Rect.fromCircle(center: notchCenter, radius: notchRadius),
+        math.pi - alpha,
+        -(math.pi - 2 * alpha),
+        false,
+      )
+      // Fillet keluar kanan (searah jarum jam kembali ke tepi atas)
+      ..arcTo(
+        Rect.fromCircle(center: rightFilletCenter, radius: fillet),
+        math.pi + alpha,
+        math.pi / 2 - alpha,
+        false,
+      )
+      ..lineTo(w - r, barTop)
+      ..arcToPoint(Offset(w, barTop + r), radius: Radius.circular(r))
+      ..lineTo(w, h - r)
+      ..arcToPoint(Offset(w - r, h), radius: Radius.circular(r))
+      ..lineTo(r, h)
+      ..arcToPoint(Offset(0, h - r), radius: Radius.circular(r))
+      ..lineTo(0, barTop + r)
+      ..arcToPoint(Offset(r, barTop), radius: Radius.circular(r))
+      ..close();
+
+    // Bayangan halus bernuansa teal agar kontras lekukan terbaca di latar terang
+    canvas.drawShadow(path, const Color(0x280E555A), 10.0, true);
+
+    final fillPaint = Paint()
+      ..color = AppColors.cardWhite
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, fillPaint);
+
+    final borderPaint = Paint()
+      ..color = AppColors.containerHigh.withAlpha(150)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawPath(path, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotchedNavBarPainter oldDelegate) =>
+      oldDelegate.notchX != notchX ||
+      oldDelegate.barTop != barTop ||
+      oldDelegate.notchRadius != notchRadius;
 }
 
 // Lengkung organik di belakang header. Digambar manual supaya tidak perlu
