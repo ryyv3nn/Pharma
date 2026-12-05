@@ -413,23 +413,27 @@ class _MainNavigationState extends State<MainNavigation>
               selectedIndex: _selectedIndex,
               items: const [
                 _NavItemData(
-                  unselectedIcon: Icons.sensors_outlined,
-                  selectedIcon: Icons.sensors_rounded,
+                  unselectedIcon: IconData(0xe0f2, fontFamily: 'PhosphorRegular'),
+                  selectedPrimary: IconData(0xe0f3, fontFamily: 'PhosphorDuotone'),
+                  selectedSecondary: IconData(0xe0f2, fontFamily: 'PhosphorDuotone'),
                   label: 'Realtime',
                 ),
                 _NavItemData(
-                  unselectedIcon: Icons.view_in_ar_outlined,
-                  selectedIcon: Icons.view_in_ar_rounded,
+                  unselectedIcon: IconData(0xe1da, fontFamily: 'PhosphorRegular'),
+                  selectedPrimary: IconData(0xe1db, fontFamily: 'PhosphorDuotone'),
+                  selectedSecondary: IconData(0xe1da, fontFamily: 'PhosphorDuotone'),
                   label: 'Model 3D',
                 ),
                 _NavItemData(
-                  unselectedIcon: Icons.show_chart_rounded,
-                  selectedIcon: Icons.show_chart_rounded,
+                  unselectedIcon: IconData(0xe156, fontFamily: 'PhosphorRegular'),
+                  selectedPrimary: IconData(0xe157, fontFamily: 'PhosphorDuotone'),
+                  selectedSecondary: IconData(0xe156, fontFamily: 'PhosphorDuotone'),
                   label: 'Riwayat',
                 ),
                 _NavItemData(
-                  unselectedIcon: Icons.settings_outlined,
-                  selectedIcon: Icons.settings_rounded,
+                  unselectedIcon: IconData(0xe272, fontFamily: 'PhosphorRegular'),
+                  selectedPrimary: IconData(0xe273, fontFamily: 'PhosphorDuotone'),
+                  selectedSecondary: IconData(0xe272, fontFamily: 'PhosphorDuotone'),
                   label: 'Pengaturan',
                 ),
               ],
@@ -460,14 +464,51 @@ class _MainNavigationState extends State<MainNavigation>
 
 class _NavItemData {
   final IconData unselectedIcon;
-  final IconData selectedIcon;
+  final IconData selectedPrimary;
+  final IconData selectedSecondary;
   final String label;
 
   const _NavItemData({
     required this.unselectedIcon,
-    required this.selectedIcon,
+    required this.selectedPrimary,
+    required this.selectedSecondary,
     required this.label,
   });
+}
+
+// Ikon duotone Phosphor murni (lapisan isi transparan + garis luar solid)
+// tanpa subclass IconData agar kompatibel penuh dengan Dart 3.13+.
+class _DuotoneIcon extends StatelessWidget {
+  final IconData primary;
+  final IconData secondary;
+  final double size;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final double secondaryOpacity;
+
+  const _DuotoneIcon({
+    super.key,
+    required this.primary,
+    required this.secondary,
+    required this.size,
+    required this.primaryColor,
+    required this.secondaryColor,
+    this.secondaryOpacity = 0.32,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Opacity(
+          opacity: secondaryOpacity,
+          child: Icon(secondary, size: size, color: secondaryColor),
+        ),
+        Icon(primary, size: size, color: primaryColor),
+      ],
+    );
+  }
 }
 
 // Bilah navigasi bawah dengan lekukan cekung (concave notch) dan lingkaran
@@ -525,7 +566,7 @@ class _NotchedNavBar extends StatelessWidget {
                     ),
                   ),
 
-                  // Lingkaran putih timbul berisi ikon duotone aktif
+                  // Lingkaran putih timbul berisi ikon duotone Phosphor aktif
                   Positioned(
                     left: notchX - _circleRadius,
                     top: _circleCenterY - _circleRadius,
@@ -549,28 +590,23 @@ class _NotchedNavBar extends StatelessWidget {
                           ],
                         ),
                         child: Center(
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: AppColors.pharmaNavy.withAlpha(22),
-                              shape: BoxShape.circle,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (child, anim) => ScaleTransition(
+                              scale: CurvedAnimation(
+                                parent: anim,
+                                curve: Curves.easeOutBack,
+                              ),
+                              child: FadeTransition(opacity: anim, child: child),
                             ),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              transitionBuilder: (child, anim) => ScaleTransition(
-                                scale: CurvedAnimation(
-                                  parent: anim,
-                                  curve: Curves.easeOutBack,
-                                ),
-                                child: FadeTransition(opacity: anim, child: child),
-                              ),
-                              child: Icon(
-                                activeItem.selectedIcon,
-                                key: ValueKey(selectedIndex),
-                                size: 21,
-                                color: AppColors.pharmaNavy,
-                              ),
+                            child: _DuotoneIcon(
+                              key: ValueKey(selectedIndex),
+                              primary: activeItem.selectedPrimary,
+                              secondary: activeItem.selectedSecondary,
+                              size: 24,
+                              primaryColor: AppColors.pharmaNavy,
+                              secondaryColor: AppColors.pharmaTeal,
+                              secondaryOpacity: 0.34,
                             ),
                           ),
                         ),
@@ -608,7 +644,7 @@ class _NotchedNavBar extends StatelessWidget {
                                       duration: const Duration(milliseconds: 180),
                                       child: Icon(
                                         item.unselectedIcon,
-                                        size: 21,
+                                        size: 22,
                                         color: AppColors.textMuted,
                                       ),
                                     ),
