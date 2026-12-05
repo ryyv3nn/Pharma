@@ -2553,6 +2553,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         if (!context.mounted) return;
                         if (info.hasUpdate) {
                           UpdateService.showUpdateDialog(context, info);
+                        } else if (info.errorMessage != null) {
+                          AppToast.error(context, info.errorMessage!);
                         } else {
                           AppToast.info(
                             context,

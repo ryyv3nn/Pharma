@@ -20,6 +20,7 @@ class AppUpdateInfo {
   final String releaseNotes;
   final String downloadUrl;
   final int apkSize;
+  final String? errorMessage;
 
   AppUpdateInfo({
     required this.hasUpdate,
@@ -28,6 +29,7 @@ class AppUpdateInfo {
     required this.releaseNotes,
     required this.downloadUrl,
     required this.apkSize,
+    this.errorMessage,
   });
 }
 
@@ -37,26 +39,87 @@ class UpdateService {
   static const String _repo = 'ryyv3nn/Pharma';
   static const String _latestReleaseApi =
       'https://api.github.com/repos/$_repo/releases/latest';
+  static const String _latestReleaseWeb =
+      'https://github.com/$_repo/releases/latest';
 
   static bool _hasPromptedThisSession = false;
 
-  // / Check GitHub Releases for newer version
-  // Membaca rilis terbaru dari GitHub.
-  static Future<AppUpdateInfo> checkForUpdate() async {
+  // Fallback tanpa batas rate-limit API GitHub: ikuti redirect halaman web
+  // /releases/latest untuk mendapatkan tag terbaru dan tautan aset APK.
+  static Future<AppUpdateInfo?> _checkViaWebRedirect(String currentVer) async {
+    final client = http.Client();
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVer = packageInfo.version; // e.g. "1.0.1"
+      final req = http.Request('GET', Uri.parse(_latestReleaseWeb))
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'PharmaMedic-App';
+      final streamed = await client.send(req).timeout(const Duration(seconds: 10));
+      final location = streamed.headers['location'] ?? '';
+      await streamed.stream.drain<void>();
 
+      final tagMatch = RegExp(r'/releases/tag/([^/?#]+)').firstMatch(location);
+      if (tagMatch == null) return null;
+
+      final fullTag = tagMatch.group(1)!;
+      final rawTag = fullTag.replaceFirst(RegExp(r'^v'), '');
+      String downloadUrl =
+          'https://github.com/$_repo/releases/download/$fullTag/Pharma-$fullTag.apk';
+
+      // Ambil nama aset .apk aktual dari halaman expanded_assets bila tersedia.
+      try {
+        final assetsRes = await client
+            .get(
+              Uri.parse('https://github.com/$_repo/releases/expanded_assets/$fullTag'),
+              headers: {'User-Agent': 'PharmaMedic-App'},
+            )
+            .timeout(const Duration(seconds: 8));
+        if (assetsRes.statusCode == 200) {
+          final apkMatch = RegExp(r'href="([^"]+\.apk)"').firstMatch(assetsRes.body);
+          if (apkMatch != null) {
+            final href = apkMatch.group(1)!;
+            downloadUrl = href.startsWith('http') ? href : 'https://github.com$href';
+          }
+        }
+      } catch (_) {}
+
+      final isNewer = _isVersionNewer(rawTag, currentVer);
+      return AppUpdateInfo(
+        hasUpdate: isNewer && downloadUrl.isNotEmpty,
+        currentVersion: currentVer,
+        latestVersion: rawTag.isNotEmpty ? rawTag : currentVer,
+        releaseNotes: 'Pembaruan versi v$rawTag tersedia untuk diunduh.',
+        downloadUrl: downloadUrl,
+        apkSize: 0,
+      );
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+
+  // / Check GitHub Releases for newer version
+  // Membaca rilis terbaru dari GitHub API, dengan fallback web redirect agar
+  // tidak gagal oleh HTTP 403 rate-limit API GitHub di jaringan Wi-Fi bersama.
+  static Future<AppUpdateInfo> checkForUpdate() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final currentVer = packageInfo.version; // e.g. "1.0.20"
+    String apiError = 'periksa koneksi internet';
+
+    try {
       final response = await http
           .get(
             Uri.parse(_latestReleaseApi),
-            headers: {'Accept': 'application/vnd.github.v3+json'},
+            headers: {
+              'Accept': 'application/vnd.github.v3+json',
+              'User-Agent': 'PharmaMedic-App/$currentVer',
+            },
           )
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final rawTag = (data['tag_name'] as String? ?? '').replaceFirst('v', '');
+        final rawTag = (data['tag_name'] as String? ?? '')
+            .replaceFirst(RegExp(r'^v'), '');
         final body = data['body'] as String? ?? 'Pembaruan aplikasi Pharma.';
         final assets = data['assets'] as List<dynamic>? ?? [];
 
@@ -81,19 +144,25 @@ class UpdateService {
           downloadUrl: downloadUrl,
           apkSize: size,
         );
+      } else {
+        apiError = 'HTTP ${response.statusCode}';
       }
     } catch (_) {
-      // Offline / network timeout / rate limit fallback
+      apiError = 'Koneksi ke server pembaruan gagal';
     }
 
-    final fallbackInfo = await PackageInfo.fromPlatform();
+    // Fallback tanpa rate-limit API GitHub
+    final webFallback = await _checkViaWebRedirect(currentVer);
+    if (webFallback != null) return webFallback;
+
     return AppUpdateInfo(
       hasUpdate: false,
-      currentVersion: fallbackInfo.version,
-      latestVersion: fallbackInfo.version,
+      currentVersion: currentVer,
+      latestVersion: currentVer,
       releaseNotes: '',
       downloadUrl: '',
       apkSize: 0,
+      errorMessage: 'Gagal memeriksa pembaruan ($apiError).',
     );
   }
 
@@ -237,7 +306,6 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
                 _isReadyToInstall = true;
                 _statusText = 'Membuka installer paket aplikasi...';
               });
-              _triggerNativeInstall();
               break;
             case OtaStatus.INSTALLATION_DONE:
               if (mounted) Navigator.pop(context);
@@ -291,7 +359,9 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
 
   @override
   Widget build(BuildContext context) {
-    final sizeMb = (widget.info.apkSize / (1024 * 1024)).toStringAsFixed(1);
+    final sizeLabel = widget.info.apkSize > 0
+        ? ' (${(widget.info.apkSize / (1024 * 1024)).toStringAsFixed(1)} MB)'
+        : '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -344,7 +414,7 @@ class _UpdateDialogContentState extends State<_UpdateDialogContent> {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      'Versi v${widget.info.latestVersion} ($sizeMb MB) • Aktif: v${widget.info.currentVersion}',
+                      'Versi v${widget.info.latestVersion}$sizeLabel • Aktif: v${widget.info.currentVersion}',
                       style: AppTypography.caption,
                     ),
                   ],
