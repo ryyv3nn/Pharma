@@ -47,7 +47,8 @@ class _SettingsPageState extends State<SettingsPage> {
   String _userAvatar = '';
   bool _isLoading = true;
   bool _isCheckingUpdate = false;
-  String _appVersion = 'v1.0.16';
+  String _appVersion = 'v1.0.21';
+  String _buildNumber = '22';
 
   ImageProvider? _getAvatarImage(String base64Str) {
     if (base64Str.isEmpty) return null;
@@ -92,13 +93,18 @@ class _SettingsPageState extends State<SettingsPage> {
       final role = await _storageService.getUserRole();
       final uid = await _storageService.getUserId();
       String appVer = _appVersion;
+      String buildNum = _buildNumber;
       try {
         final pkg = await PackageInfo.fromPlatform();
         appVer = 'v${pkg.version}';
+        if (pkg.buildNumber.isNotEmpty) {
+          buildNum = pkg.buildNumber;
+        }
       } catch (_) {}
 
       setState(() {
         _appVersion = appVer;
+        _buildNumber = buildNum;
         _ipController.text = ip;
         _userName = profile['name'] ?? 'Pengguna Farmasi';
         _userEmail = profile['email'] ?? 'user@smartpharma.id';
@@ -2066,7 +2072,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Versi $_appVersion (Build +11)',
+                'Versi $_appVersion (Build +$_buildNumber)',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -2365,37 +2371,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: _isOperator ? AppColors.pharmaNavy : AppColors.containerHigh,
-                              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                            ),
-                            child: Text(
-                              _userRole.toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: _isOperator ? Colors.white : AppColors.textDark,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _isOperator ? AppColors.pharmaNavy : AppColors.containerHigh,
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        ),
+                        child: Text(
+                          _userRole.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: _isOperator ? Colors.white : AppColors.textDark,
+                            letterSpacing: 0.5,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _authProvider,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.pharmaNavy.withAlpha(180),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -2531,7 +2521,7 @@ class _SettingsPageState extends State<SettingsPage> {
             _buildSettingRow(
               icon: Icons.system_update_alt_rounded,
               title: 'Pembaruan Aplikasi',
-              description: 'Versi $_appVersion',
+              description: null,
               trailing: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.pharmaNavy,
