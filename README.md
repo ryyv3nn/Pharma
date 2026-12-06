@@ -50,8 +50,7 @@ Pharma/
 │   ├── .env.example                 # Contoh konfigurasi environment backend
 │   ├── dashboard.html               # Web Admin Panel & Live Dashboard
 │   └── main.py                      # REST API FastAPI & MQTT-MySQL bridge
-├── docs/
-│   └── diagrams/                    # Diagram arsitektur, activity & flowchart (.drawio/.png)
+├── docs/                            # Diagram arsitektur, activity & flowchart (.drawio/.png)
 ├── hardware/
 │   ├── README.md                    # Pemetaan pin GPIO & daftar library Arduino
 │   ├── device_1_climate/            # Firmware ESP32-S3 Device 1 (DHT22, MQ-2, LDR, Kipas, Pompa)
