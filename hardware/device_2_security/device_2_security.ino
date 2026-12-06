@@ -1,3 +1,5 @@
+// device_2_security.ino — Firmware ESP32-S3 Device 2 (keamanan pintu, stok, dan sterilisasi UV-C)
+// Membaca reed switch, PIR, dan HC-SR04; menjalankan safety interlock lokal untuk relay UV-C, LED RGB, dan buzzer.
 #include <WiFi.h>
 #include <PubSubClient.h>
 
@@ -74,6 +76,7 @@ unsigned long lastWiFiAttempt = 0;
 unsigned long lastMQTTAttempt = 0;
 bool needPublish = false;
 
+// Mengambil nilai angka (float) dari teks JSON berdasarkan nama key.
 float parseJsonFloat(const String& json, const char* key, float fallback) {
   int idx = json.indexOf(key);
   if (idx < 0) return fallback;
@@ -85,6 +88,7 @@ float parseJsonFloat(const String& json, const char* key, float fallback) {
   return val.toFloat();
 }
 
+// Mengatur relay UV-C; saat mati pin diubah ke INPUT (high-impedance) agar relay 5V padam penuh dari logika 3,3V.
 void setUVRelay(bool state) {
   if (uvRelayState == state) return;
   uvRelayState = state;
@@ -104,6 +108,7 @@ void setUVRelay(bool state) {
   Serial.printf("[RELAY UV] -> %s\n", state ? "ON" : "OFF");
 }
 
+// Mengatur warna LED RGB common anode (LOW menyala, HIGH padam).
 void setRGB(bool red, bool green, bool blue) {
   if (SWAP_GREEN_BLUE) { bool tmp = green; green = blue; blue = tmp; }
   if (RGB_COMMON_ANODE) {
@@ -117,12 +122,14 @@ void setRGB(bool red, bool green, bool blue) {
   }
 }
 
+// Mengatur buzzer interlock (active-high: HIGH berbunyi, LOW mati).
 void setBuzzer(bool state) {
   if (buzzerState == state) return;
   buzzerState = state;
   digitalWrite(BUZZER_PIN, BUZZER_ACTIVE_HIGH ? state : !state);
 }
 
+// Membaca sensor pintu reed switch dengan debounce 500 ms saat pintu kembali tertutup.
 void readDoorSensor() {
   unsigned long nowMs = millis();
   bool reading = (digitalRead(DOOR_PIN) == DOOR_CLOSED_LEVEL);
@@ -139,6 +146,7 @@ void readDoorSensor() {
   }
 }
 
+// Membaca sensor gerak PIR dengan debounce 80 ms untuk mencegah pemicu palsu.
 void readPIRSensor() {
   unsigned long nowMs = millis();
   if (digitalRead(PIR_PIN) == HIGH) {
@@ -157,6 +165,7 @@ void readPIRSensor() {
   }
 }
 
+// Mengukur jarak tumpukan obat (2-400 cm) memakai ultrasonik HC-SR04 tiap 1 detik.
 void readUltrasonicSensor() {
   if (millis() - lastUltrasonicRead < ULTRASONIC_INTERVAL) return;
   lastUltrasonicRead = millis();
@@ -170,6 +179,7 @@ void readUltrasonicSensor() {
   }
 }
 
+// Menjalankan safety interlock lokal: pintu terbuka atau ada gerakan langsung mematikan UV-C.
 void updateOutputs() {
   bool bahaya = !doorClosed || motionDetected;
 
@@ -207,6 +217,7 @@ void updateOutputs() {
   }
 }
 
+// Menerima pesan MQTT: salinan suhu/RH dari Device 1 serta perintah kontrol UV, LED, dan buzzer.
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
   String t = String(topic);
   String msg;
@@ -260,6 +271,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   }
 }
 
+// Menghubungkan ulang Wi-Fi secara non-blocking setiap 15 detik bila terputus.
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   if (millis() - lastWiFiAttempt < 15000UL) return;
@@ -267,6 +279,7 @@ void connectWiFi() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
+// Menyambung ke broker MQTT setiap 4 detik dan berlangganan topik kontrol serta status Device 1.
 void connectMQTT() {
   if (WiFi.status() != WL_CONNECTED || mqtt.connected()) return;
   if (millis() - lastMQTTAttempt < 4000UL) return;
@@ -284,6 +297,7 @@ void connectMQTT() {
   }
 }
 
+// Mengirim status pintu, PIR, jarak stok, UV-C, dan LED ke pharma/sensor dan pharma/device2/status.
 void publishStatus() {
   if (!mqtt.connected()) return;
   int doorOpenVal = doorClosed ? 0 : 1;
@@ -321,6 +335,7 @@ void publishStatus() {
                 distanceCM);
 }
 
+// Inisialisasi pin dalam kondisi aman (UV mati, LED hijau) lalu mulai koneksi Wi-Fi dan MQTT.
 void setup() {
   Serial.begin(115200);
   uvRelayState = true;
@@ -347,6 +362,7 @@ void setup() {
   mqtt.setBufferSize(768);
 }
 
+// Loop utama tiap 20 ms: baca sensor, jalankan interlock, lalu publish instan bila ada perubahan.
 void loop() {
   connectWiFi();
   connectMQTT();

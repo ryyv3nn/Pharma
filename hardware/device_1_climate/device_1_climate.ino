@@ -1,3 +1,5 @@
+// device_1_climate.ino — Firmware ESP32-S3 Device 1 (iklim, gas, dan cahaya)
+// Membaca DHT22, MQ-2, dan LDR; mengendalikan kipas, pompa air mini, dan buzzer lewat MQTT.
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <DHT.h>
@@ -92,6 +94,7 @@ bool gasDetectionPending = false;
 bool pumpTimedOut = false;
 bool prevAlarmGas = false;
 
+// Mengambil nilai angka (float) dari teks JSON berdasarkan nama key.
 float parseJsonFloat(const String& json, const char* key, float fallback) {
   int idx = json.indexOf(key);
   if (idx < 0) return fallback;
@@ -103,6 +106,7 @@ float parseJsonFloat(const String& json, const char* key, float fallback) {
   return val.toFloat();
 }
 
+// Memperbarui status alarm suhu, kelembapan, gas, cahaya, dan alarm gabungan.
 void updateAlarmFlags() {
   alarmTemperature = dhtValid && (temperature < TEMP_MIN || temperature > TEMP_MAX);
   alarmHumidity    = dhtValid && (humidity < HUM_MIN || humidity > HUM_MAX);
@@ -114,22 +118,26 @@ void updateAlarmFlags() {
   alarmActive = alarmTemperature || alarmHumidity || alarmGas || alarmLight || alarmDevice2;
 }
 
+// Mengatur relay kipas DC (active-low: LOW menyala, HIGH mati).
 void setFan(bool state) {
   fanState = state;
   digitalWrite(FAN_RELAY_PIN, state ? RELAY_ON : RELAY_OFF);
 }
 
+// Mengatur relay pompa air mini dan mencatat waktu mulai nyala untuk batas 10 detik.
 void setPump(bool state) {
   if (state && !pumpState) pumpStartTime = millis();
   pumpState = state;
   digitalWrite(PUMP_RELAY_PIN, state ? RELAY_ON : RELAY_OFF);
 }
 
+// Mengatur buzzer alarm (active-high: HIGH berbunyi, LOW mati).
 void setBuzzer(bool state) {
   buzzerState = state;
   digitalWrite(BUZZER_PIN, state ? BUZZER_ON : BUZZER_OFF);
 }
 
+// Menghubungkan ESP32 ke jaringan Wi-Fi dengan batas tunggu 15 detik.
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   WiFi.mode(WIFI_STA);
@@ -143,6 +151,7 @@ void connectWiFi() {
   Serial.println(WiFi.status() == WL_CONNECTED ? " OK (" + WiFi.localIP().toString() + ")" : " GAGAL");
 }
 
+// Menerima pesan MQTT: sinkron threshold retained, alarm Device 2, dan perintah kontrol aktuator.
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
   String msg;
   for (unsigned int i = 0; i < length; i++) msg += (char)payload[i];
@@ -215,6 +224,7 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   needPublish = true;
 }
 
+// Menyambung ke broker MQTT setiap 4 detik bila terputus, lengkap dengan Last Will OFFLINE.
 void connectMQTT() {
   if (mqtt.connected() || WiFi.status() != WL_CONNECTED) return;
   if (millis() - lastMqttTry < 4000) return;
@@ -235,6 +245,7 @@ void connectMQTT() {
   }
 }
 
+// Membaca DHT22, MQ-2 (pemanasan awal 20 detik + konfirmasi 1,5 detik), dan LDR.
 void readSensors() {
   float tempRead = dht.readTemperature();
   float humRead = dht.readHumidity();
@@ -276,6 +287,7 @@ void readSensors() {
   updateAlarmFlags();
 }
 
+// Menjalankan logika otomatis dan manual untuk kipas, pompa, serta buzzer.
 void controlActuators() {
   bool fanTrigger  = alarmGas;
   bool pumpTrigger = (dhtValid && humidity < HUM_MIN);
@@ -322,6 +334,7 @@ void controlActuators() {
   else setBuzzer(alarmActive);
 }
 
+// Menampilkan ringkasan pembacaan sensor dan status aktuator ke Serial Monitor.
 void printSerial() {
   Serial.printf("[D1] T:%s | RH:%s | Gas:%.1fppm | Lux:%.0f(raw:%d) | Fan:%s Pump:%s Buz:%s\n",
                 dhtValid ? (String(temperature, 1) + "C").c_str() : "null",
@@ -332,6 +345,7 @@ void printSerial() {
                 buzzerState ? "ON" : "OFF");
 }
 
+// Mengirim data telemetri JSON ke pharma/sensor dan status retained ke pharma/device1/status.
 void publishData() {
   if (!mqtt.connected()) return;
 
@@ -356,6 +370,7 @@ void publishData() {
   mqtt.publish(TOPIC_STATUS, payload.c_str(), true);
 }
 
+// Inisialisasi pin, ADC 12-bit, DHT22, timer pemanasan MQ-2, MQTT, dan Wi-Fi.
 void setup() {
   Serial.begin(115200);
   pinMode(MQ2_PIN, INPUT);
@@ -379,6 +394,7 @@ void setup() {
   connectWiFi();
 }
 
+// Loop utama non-blocking: menjaga koneksi, membaca sensor tiap 2,5 detik, dan publish tiap 2 detik.
 void loop() {
   if (WiFi.status() != WL_CONNECTED) connectWiFi();
   connectMQTT();
