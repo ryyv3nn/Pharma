@@ -8,6 +8,7 @@ import '../models/sensor_model.dart';
 import '../providers/sensor_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/motion_primitives.dart';
 import '../widgets/shimmer_loading.dart';
 
 // Dashboard dua node: Rak Vaksin (iklim) dan Ruang Steril (UV/keamanan).
@@ -88,33 +89,52 @@ class ClimateDashboardPage extends StatelessWidget {
               AppSpacing.lg,
             ),
             children: [
-              _selector(p),
+              StaggerReveal(delayMs: 0, child: _selector(context, p)),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: hero,
-                  ),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildSectionTitle(sectionTitle),
-                        metrics,
-                        const SizedBox(height: AppSpacing.lg),
-                        _buildSectionTitle('KONTROL AKTUATOR'),
-                        controls,
-                      ],
+              MotionSwitcher(
+                child: Row(
+                  key: ValueKey<bool>(p.isVaccineRack),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: StaggerReveal(delayMs: 40, child: hero),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          StaggerReveal(
+                            delayMs: 80,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildSectionTitle(sectionTitle),
+                                metrics,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          StaggerReveal(
+                            delayMs: 120,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildSectionTitle('KONTROL AKTUATOR'),
+                                controls,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              _connection(p),
+              StaggerReveal(delayMs: 160, child: _connection(p)),
             ],
           );
         }
@@ -124,71 +144,117 @@ class ClimateDashboardPage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
           children: [
             // 1. Zone Selector
-            _selector(p),
+            StaggerReveal(delayMs: 0, child: _selector(context, p)),
             const SizedBox(height: AppSpacing.md),
 
-            // 2. Twin Climate Gauges / Hero Card
-            hero,
-            const SizedBox(height: AppSpacing.lg),
-
-            // 3. Detail Sensor Node Aktif
-            _buildSectionTitle(sectionTitle),
-            metrics,
-            const SizedBox(height: AppSpacing.lg),
-
-            // 4. Tactile Smart Controls
-            _buildSectionTitle('KONTROL AKTUATOR'),
-            controls,
+            // 2-4. Zona Aktif dengan transisi halus saat berpindah tab
+            MotionSwitcher(
+              child: Column(
+                key: ValueKey<bool>(p.isVaccineRack),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  StaggerReveal(delayMs: 40, child: hero),
+                  const SizedBox(height: AppSpacing.lg),
+                  StaggerReveal(
+                    delayMs: 80,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildSectionTitle(sectionTitle),
+                        metrics,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  StaggerReveal(
+                    delayMs: 120,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildSectionTitle('KONTROL AKTUATOR'),
+                        controls,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: AppSpacing.lg),
 
             // 5. Connection Status
-            _connection(p),
+            StaggerReveal(delayMs: 160, child: _connection(p)),
           ],
         );
       },
     );
   }
 
-  // Pemilih node dalam 1 ruangan. Kedua tab lebarnya sama (Expanded).
-  Widget _selector(SensorProvider p) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          border: Border.all(color: AppColors.containerLow, width: 1.0),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0C0E555A),
-              blurRadius: 10,
-              offset: Offset(0, 3),
+  // Pemilih node dalam 1 ruangan dengan indikator geser (sliding pill).
+  Widget _selector(BuildContext context, SensorProvider p) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.containerLow, width: 1.0),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0C0E555A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            alignment: p.isVaccineRack ? Alignment.centerLeft : Alignment.centerRight,
+            duration: reduce ? Duration.zero : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1.0,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.pharmaNavy,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1E0E555A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
-        child: Row(children: [
-          _tab('Iklim & Udara', p.isVaccineRack, () => p.selectDevice('device_1')),
-          _tab('Keamanan & UV', !p.isVaccineRack, () => p.selectDevice('device_2')),
-        ]),
-      );
+          ),
+          Row(children: [
+            _tab('Iklim & Udara', p.isVaccineRack, () => p.selectDevice('device_1'), reduce),
+            _tab('Keamanan & UV', !p.isVaccineRack, () => p.selectDevice('device_2'), reduce),
+          ]),
+        ],
+      ),
+    );
+  }
 
-  Widget _tab(String label, bool on, VoidCallback tap) => Expanded(
+  Widget _tab(String label, bool on, VoidCallback tap, bool reduce) => Expanded(
         child: InkWell(
           onTap: tap,
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? AppColors.pharmaNavy : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
-            child: Text(
-              label,
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
               style: TextStyle(
+                fontFamily: 'PlusJakartaSans',
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: on ? Colors.white : AppColors.textMuted,
               ),
+              child: Text(label),
             ),
           ),
         ),
@@ -1122,12 +1188,13 @@ class ClimateDashboardPage extends StatelessWidget {
     required VoidCallback onTap,
     bool isRestricted = false,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: AnimatedContainer(
+    return TactilePress(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -1204,6 +1271,7 @@ class ClimateDashboardPage extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

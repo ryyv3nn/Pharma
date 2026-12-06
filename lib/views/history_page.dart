@@ -8,6 +8,7 @@ import '../providers/sensor_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/botanic_vector_decor.dart';
+import '../widgets/motion_primitives.dart';
 import '../widgets/sensor_trend_chart.dart';
 import '../widgets/shimmer_loading.dart';
 
@@ -233,50 +234,56 @@ class _HistoryPageState extends State<HistoryPage> {
             bottom: 84,
           ),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricPillCard(
-                    icon: Icons.list_alt_rounded,
-                    title: 'Total Log',
-                    value: '${displayList.length}',
-                    color: AppColors.pharmaNavy,
+            StaggerReveal(
+              delayMs: 0,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildMetricPillCard(
+                      icon: Icons.list_alt_rounded,
+                      title: 'Total Log',
+                      value: '${displayList.length}',
+                      color: AppColors.pharmaNavy,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _buildMetricPillCard(
-                    icon: Icons.thermostat_rounded,
-                    title: 'Rata Suhu',
-                    value: '${avgSuhu.toStringAsFixed(1)} °C',
-                    color: AppColors.tempRed,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _buildMetricPillCard(
+                      icon: Icons.thermostat_rounded,
+                      title: 'Rata Suhu',
+                      value: '${avgSuhu.toStringAsFixed(1)} °C',
+                      color: AppColors.tempRed,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _buildMetricPillCard(
-                    icon: Icons.cloud_outlined,
-                    title: 'Rata Gas',
-                    value: '${avgGas.toStringAsFixed(1)} PPM',
-                    color: AppColors.warningAmber,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _buildMetricPillCard(
+                      icon: Icons.cloud_outlined,
+                      title: 'Rata Gas',
+                      value: '${avgGas.toStringAsFixed(1)} PPM',
+                      color: AppColors.warningAmber,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
-            BotanicVectorCardWatermark(
-              size: 140,
-              opacity: 0.035,
-              alignment: Alignment.topRight,
-              child: SensorTrendChart(
-                historyData: displayList,
-                tempMin: chartTempMin,
-                tempMax: chartTempMax,
-                humidityMin: chartHumMin,
-                humidityMax: chartHumMax,
-                gasMax: sensorProvider.gasMax,
-                isVaccineRack: true,
-                isMultiZone: false,
+            StaggerReveal(
+              delayMs: 50,
+              child: BotanicVectorCardWatermark(
+                size: 140,
+                opacity: 0.035,
+                alignment: Alignment.topRight,
+                child: SensorTrendChart(
+                  historyData: displayList,
+                  tempMin: chartTempMin,
+                  tempMax: chartTempMax,
+                  humidityMin: chartHumMin,
+                  humidityMax: chartHumMax,
+                  gasMax: sensorProvider.gasMax,
+                  isVaccineRack: true,
+                  isMultiZone: false,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.md + 2),
@@ -312,7 +319,16 @@ class _HistoryPageState extends State<HistoryPage> {
               itemBuilder: (context, index) {
                 final item = displayList[index];
                 final logNumber = displayList.length - index;
-                return _buildLogCard(item, logNumber, sensorProvider);
+                final card = _buildLogCard(item, logNumber, sensorProvider);
+                if (index < 6) {
+                  return StaggerReveal(
+                    key: ValueKey<String>('log_${item.waktu ?? ''}_$index'),
+                    delayMs: 80 + index * 25,
+                    offsetY: 8.0,
+                    child: card,
+                  );
+                }
+                return card;
               },
             ),
           ],
