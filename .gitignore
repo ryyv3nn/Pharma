@@ -49,6 +49,8 @@ app.*.map.json
 .widget_preview/
 
 # Secrets, local env, binaries & agent notes
+__pycache__/
+secrets.h
 .env
 backend/.env
 backend/.secret_key
