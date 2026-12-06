@@ -29,11 +29,11 @@
         <mxCell id="act_safe" value="&amp;lt;b&amp;gt;Kondisi Normal&amp;lt;/b&amp;gt;&amp;lt;br&amp;gt;UV-C aktif hanya saat pintu tertutup dan ruang kosong.&amp;lt;br&amp;gt;Kipas/pompa mengikuti threshold." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.5;fontSize=11;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="90" y="700" width="360" height="68" as="geometry" />
         </mxCell>
-        <mxCell id="act_danger" value="&amp;lt;b&amp;gt;Tanggap Bahaya&amp;lt;/b&amp;gt;&amp;lt;br&amp;gt;Pintu terbuka / PIR aktif → UV-C OFF seketika.&amp;lt;br&amp;gt;Alarm dan aktuator mengikuti pemicu masing-masing." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.5;fontSize=11;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="650" y="700" width="360" height="68" as="geometry" />
+        <mxCell id="act_danger" value="&amp;lt;b&amp;gt;Tanggap Bahaya&amp;lt;/b&amp;gt;&amp;lt;br&amp;gt;Gas/suhu: alarm. Pintu/PIR: UV-C OFF seketika." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.5;fontSize=11;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="650" y="704" width="365" height="65" as="geometry" />
         </mxCell>
         <mxCell id="hw_pub" value="&amp;lt;b&amp;gt;Kirim Telemetri MQTT&amp;lt;/b&amp;gt;&amp;lt;br&amp;gt;Payload JSON → pharma/sensor; status retained per perangkat." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.5;fontSize=11;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="310" y="775" width="480" height="58" as="geometry" />
+          <mxGeometry x="310" y="782" width="480" height="54" as="geometry" />
         </mxCell>
         <mxCell id="sg2" value="&amp;lt;b&amp;gt;2. AZURE VPS — 4 NODE DOCKER&amp;lt;/b&amp;gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6B7280;strokeWidth=1.4;dashed=0;verticalAlign=top;align=center;spacingTop=10;fontSize=13;fontColor=#111827;" vertex="1" parent="1">
           <mxGeometry x="70" y="875" width="960" height="430" as="geometry" />
@@ -91,7 +91,9 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="900" y="326" />
-              <mxPoint x="900" y="675" />
+              <mxPoint x="900" y="680" />
+              <mxPoint x="835" y="680" />
+              <mxPoint x="835" y="704" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -102,12 +104,14 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e06" value="Ya — alarm bahaya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=10;fontColor=#111827;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="d_gas" target="act_danger">
+        <mxCell id="e06" value="Ya — gas/suhu bahaya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=10;fontColor=#111827;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="d_gas" target="act_danger">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="710" y="476" />
-              <mxPoint x="850" y="476" />
-              <mxPoint x="850" y="675" />
+              <mxPoint x="720" y="476" />
+              <mxPoint x="1015" y="476" />
+              <mxPoint x="1015" y="690" />
+              <mxPoint x="850" y="690" />
+              <mxPoint x="850" y="704" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -117,6 +121,7 @@
               <mxPoint x="380" y="626" />
               <mxPoint x="380" y="680" />
               <mxPoint x="270" y="680" />
+              <mxPoint x="270" y="700" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -124,8 +129,10 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="710" y="626" />
-              <mxPoint x="820" y="626" />
-              <mxPoint x="820" y="675" />
+              <mxPoint x="1040" y="626" />
+              <mxPoint x="1040" y="688" />
+              <mxPoint x="935" y="688" />
+              <mxPoint x="935" y="704" />
             </Array>
           </mxGeometry>
         </mxCell>
