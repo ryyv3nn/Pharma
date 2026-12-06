@@ -55,6 +55,9 @@ secrets.h
 backend/.env
 backend/.secret_key
 backend/.db_pass
+android/key.properties
+*.jks
+*.keystore
 *.apk
 *.zip
 hermes_*
