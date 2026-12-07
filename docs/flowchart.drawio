@@ -1,223 +1,77 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" agent="Hermes">
-  <diagram id="pharma-flowchart-v3" name="Flowchart Pharma Medic">
-    <mxGraphModel dx="1400" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="1960" math="0" shadow="0">
+  <diagram id="pharma-flowchart-simple" name="Flowchart Pharma Medic">
+    <mxGraphModel dx="1000" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="960" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="FLOWCHART SISTEM SMART PHARMA MEDIC" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="380" y="16" width="600" height="34" as="geometry" />
+        <mxCell id="n1_start" value="&lt;b&gt;MULAI&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=12;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="280" y="24" width="180" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="start" value="&lt;b&gt;MULAI&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=12;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="600" y="60" width="160" height="42" as="geometry" />
+        <mxCell id="n2_read" value="&lt;b&gt;Baca Sensor (Dual ESP32-S3)&lt;/b&gt;&lt;br&gt;Device 1: DHT22 (suhu &amp; RH), MQ-2 (gas), LDR (cahaya)&lt;br&gt;Device 2: Reed Switch (pintu), PIR (gerak), HC-SR04 (stok)" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;size=22;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="120" y="108" width="500" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="sg1" value="&lt;b&gt;1. HARDWARE — DUAL ESP32-S3&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#475569;strokeWidth=1.4;dashed=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=18;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="140" y="140" width="1080" height="765" as="geometry" />
+        <mxCell id="n3_mqtt" value="&lt;b&gt;Kirim Data Sensor via MQTT (Port 1883 / WSS)&lt;/b&gt;&lt;br&gt;Publish JSON ke Broker Mosquitto (Node 3 — topik pharma/sensor)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="150" y="224" width="440" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="hw_read" value="&lt;b&gt;Baca Sensor&lt;/b&gt;&lt;br&gt;Device 1: DHT22 (suhu/RH), MQ-2 (gas), LDR (cahaya)&lt;br&gt;Device 2: Reed (pintu), PIR (gerak), HC-SR04 (jarak/stok)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="390" y="188" width="580" height="68" as="geometry" />
+        <mxCell id="n4_db" value="&lt;b&gt;FastAPI (Node 1) Menerima &amp; Simpan ke MySQL 8.0 (Node 2)&lt;/b&gt;&lt;br&gt;RAM live + smart throttling 60 dtk • Auto-Backup Node 4 (30 dtk / ~4 dtk)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=6;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="145" y="322" width="450" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="d_sec" value="Pintu terbuka&lt;br&gt;atau gerakan terdeteksi?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="525" y="286" width="310" height="108" as="geometry" />
+        <mxCell id="n5_app" value="&lt;b&gt;Tampilkan Data di Aplikasi Flutter &amp; Web Dashboard&lt;/b&gt;&lt;br&gt;Pantau realtime (MQTT), riwayat grafik/CSV (HTTPS), kontrol &amp; threshold" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="150" y="446" width="440" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="d_gas" value="Gas ≥ 50 ppm&lt;br&gt;atau suhu di luar 2–8 °C?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="525" y="430" width="310" height="108" as="geometry" />
+        <mxCell id="n6_dec" value="&lt;b&gt;Pintu/PIR bahaya atau&lt;/b&gt;&lt;br&gt;&lt;b&gt;sensor di luar ambang?&lt;/b&gt;&lt;br&gt;(2–8 °C, RH 35–60%, Gas &gt; 50 ppm)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="185" y="544" width="370" height="138" as="geometry" />
         </mxCell>
-        <mxCell id="d_hum" value="RH di luar 35–60%&lt;br&gt;atau cahaya &gt; 300 Lux?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="515" y="574" width="330" height="114" as="geometry" />
+        <mxCell id="n7_act" value="&lt;b&gt;Aktifkan Aktuator &amp; Interlock ESP32&lt;/b&gt;&lt;br&gt;Pintu/PIR: UV-C OFF seketika + LED Merah&lt;br&gt;Gas &gt; 50 ppm: Kipas ON • RH &lt; 35%: Pompa ON&lt;br&gt;Suhu/RH/Cahaya di luar batas: Buzzer Alarm ON" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="595" y="728" width="325" height="92" as="geometry" />
         </mxCell>
-        <mxCell id="act_safe" value="&lt;b&gt;Kondisi Normal&lt;/b&gt;&lt;br&gt;UV-C aktif hanya saat pintu tertutup &amp; ruang kosong.&lt;br&gt;Kipas dan pompa mengikuti threshold." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="180" y="724" width="360" height="70" as="geometry" />
+        <mxCell id="n8_ok" value="&lt;b&gt;Kondisi Aman — Lanjut Monitoring&lt;/b&gt;&lt;br&gt;LED Hijau • UV-C siaga (ruang tertutup &amp; kosong)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=11.5;fontColor=#111827;align=center;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="185" y="744" width="370" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="act_danger" value="&lt;b&gt;Tanggap Bahaya / Peringatan&lt;/b&gt;&lt;br&gt;Pintu/PIR: UV-C OFF seketika + buzzer.&lt;br&gt;Gas/suhu/RH/cahaya: aktifkan kipas/pompa/alarm." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="820" y="724" width="360" height="70" as="geometry" />
+        <mxCell id="n9_loop" value="&lt;b&gt;Ulangi Pembacaan Sensor (Loop Monitoring)&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.7;fontSize=12;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="190" y="886" width="360" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="hw_pub" value="&lt;b&gt;Kirim Telemetri MQTT&lt;/b&gt;&lt;br&gt;Payload JSON → pharma/sensor; status retained per perangkat" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="420" y="826" width="520" height="54" as="geometry" />
-        </mxCell>
-        <mxCell id="sg2" value="&lt;b&gt;2. AZURE VPS — 4 NODE DOCKER&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#475569;strokeWidth=1.4;dashed=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=18;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="140" y="985" width="1080" height="385" as="geometry" />
-        </mxCell>
-        <mxCell id="gateway" value="&lt;b&gt;Domain pharma.web.id&lt;/b&gt;&lt;br&gt;Cloudflare DNS Only → Caddy Reverse Proxy (HTTPS / WSS)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="430" y="1030" width="500" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="mqtt" value="&lt;b&gt;Mosquitto MQTT (Node 3)&lt;/b&gt;&lt;br&gt;Port 1883 TCP / 9001 WSS • Realtime &amp; kontrol" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="190" y="1140" width="360" height="66" as="geometry" />
-        </mxCell>
-        <mxCell id="api" value="&lt;b&gt;FastAPI Backend (Node 1)&lt;/b&gt;&lt;br&gt;Auth, REST API, RAM live, smart throttling" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="810" y="1140" width="360" height="66" as="geometry" />
-        </mxCell>
-        <mxCell id="backup" value="&lt;b&gt;Backup Watcher (Node 4)&lt;/b&gt;&lt;br&gt;Dump tiap 30 dtk • auto-restore" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="360" y="1272" width="230" height="66" as="geometry" />
-        </mxCell>
-        <mxCell id="db" value="&lt;b&gt;MySQL 8.0 (Node 2)&lt;/b&gt;&lt;br&gt;users • sensor_data • thresholds" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="865" y="1272" width="250" height="66" as="geometry" />
-        </mxCell>
-        <mxCell id="sg3" value="&lt;b&gt;3. APLIKASI FLUTTER &amp; WEB DASHBOARD&lt;/b&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#475569;strokeWidth=1.4;dashed=0;verticalAlign=top;align=left;spacingTop=12;spacingLeft=18;fontSize=13;fontColor=#0F172A;" vertex="1" parent="1">
-          <mxGeometry x="140" y="1450" width="1080" height="460" as="geometry" />
-        </mxCell>
-        <mxCell id="login" value="&lt;b&gt;Login Aman&lt;/b&gt;&lt;br&gt;HTTPS → verifikasi PBKDF2 → token HMAC" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="430" y="1496" width="500" height="60" as="geometry" />
-        </mxCell>
-        <mxCell id="menu" value="Pilih fitur" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="580" y="1592" width="200" height="74" as="geometry" />
-        </mxCell>
-        <mxCell id="live" value="&lt;b&gt;Monitoring Realtime&lt;/b&gt;&lt;br&gt;Gauge, sensor, pintu/PIR, stok, alarm" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="180" y="1716" width="280" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="history" value="&lt;b&gt;Riwayat &amp; Ekspor&lt;/b&gt;&lt;br&gt;Grafik tren &amp; CSV via REST API" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="540" y="1716" width="280" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="control" value="&lt;b&gt;Kontrol &amp; Pengaturan&lt;/b&gt;&lt;br&gt;Aktuator, threshold, model 3D, OTA" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=11.5;fontColor=#111827;align=center;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="900" y="1716" width="280" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="end" value="&lt;b&gt;SELESAI / SISTEM TERUS MEMANTAU&lt;/b&gt;" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#111827;strokeWidth=1.6;fontSize=12;fontColor=#111827;align=center;" vertex="1" parent="1">
-          <mxGeometry x="480" y="1836" width="400" height="46" as="geometry" />
-        </mxCell>
-        <mxCell id="e01" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="start" target="hw_read">
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n1_start" target="n2_read">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e02" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="hw_read" target="d_sec">
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n2_read" target="n3_mqtt">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e03" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="d_sec" target="d_gas">
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n3_mqtt" target="n4_db">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e04" value="Ya — UV-C OFF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0.86;entryY=0;" edge="1" parent="1" source="d_sec" target="act_danger">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1130" y="340" />
-              <mxPoint x="1130" y="724" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e05" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="d_gas" target="d_hum">
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n4_db" target="n5_app">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e06" value="Ya — Bahaya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0.58;entryY=0;" edge="1" parent="1" source="d_gas" target="act_danger">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1030" y="484" />
-              <mxPoint x="1030" y="724" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e07" value="Tidak (Normal)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="d_hum" target="act_safe">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="360" y="631" />
-              <mxPoint x="360" y="724" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e08" value="Ya — Peringatan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0.29;entryY=0;" edge="1" parent="1" source="d_hum" target="act_danger">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="925" y="631" />
-              <mxPoint x="925" y="724" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e09" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="act_safe" target="hw_pub">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="360" y="853" />
-              <mxPoint x="420" y="853" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="act_danger" target="hw_pub">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1000" y="853" />
-              <mxPoint x="940" y="853" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e11" value="Publish telemetry (MQTT)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="hw_pub" target="gateway">
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n5_app" target="n6_dec">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="MQTT / TCP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.16;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="gateway" target="mqtt">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="510" y="1112" />
-              <mxPoint x="370" y="1112" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e13" value="HTTPS / WSS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.84;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="gateway" target="api">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="850" y="1112" />
-              <mxPoint x="990" y="1112" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e14" value="Backend subscribe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="mqtt" target="api">
+        <mxCell id="e6" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n6_dec" target="n8_ok">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e15" value="Simpan / baca" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="api" target="db">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e16" value="Dump 30s / restore" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="db" target="backup">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e24" value="Stream MQTT&lt;br&gt;realtime" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="mqtt" target="live">
+        <mxCell id="e7" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="n6_dec" target="n7_act">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="65" y="1173" />
-              <mxPoint x="65" y="1751" />
-              <mxPoint x="180" y="1751" />
+              <mxPoint x="757" y="613" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e25" value="REST HTTPS&lt;br&gt;(auth, history, CSV)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="api" target="login">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1295" y="1173" />
-              <mxPoint x="1295" y="1526" />
-              <mxPoint x="930" y="1526" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;" edge="1" parent="1" source="login" target="menu">
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n8_ok" target="n9_loop">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e18" value="Realtime" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="menu" target="live">
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="n7_act" target="n9_loop">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="320" y="1629" />
-              <mxPoint x="320" y="1716" />
+              <mxPoint x="757" y="910" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e19" value="Riwayat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="menu" target="history">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e20" value="Kontrol" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="menu" target="control">
+        <mxCell id="e10" value="Loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.7;endArrow=classic;endFill=1;fontSize=11.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="n9_loop" target="n2_read">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1040" y="1629" />
-              <mxPoint x="1040" y="1716" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="live" target="end">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="320" y="1859" />
-              <mxPoint x="480" y="1859" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="history" target="end">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.6;endArrow=classic;endFill=1;fontSize=11;fontColor=#111827;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="control" target="end">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1040" y="1859" />
-              <mxPoint x="880" y="1859" />
+              <mxPoint x="58" y="910" />
+              <mxPoint x="58" y="146" />
             </Array>
           </mxGeometry>
         </mxCell>
